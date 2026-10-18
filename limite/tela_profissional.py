@@ -23,6 +23,7 @@ class TelaProfissional(TelaAbstrata):
                 'especialidade': especialidade, 'registro_profissional': registro_profissional}
 
     def mostra_profissional(self, dados_profissional: dict) -> None:
+        print("\n====== DETALHES DOS PROFISSIONAIS ======")
         print(f'NOME DO PROFISSIONAL: {dados_profissional['nome']}')
         print(f'CELULAR DO PROFISSIONAL: {dados_profissional['celular']}')
         print(f'CPF DO PROFISSIONAL: {dados_profissional['cpf']}')
@@ -35,8 +36,6 @@ class TelaProfissional(TelaAbstrata):
         cpf = self.le_CPF('CPF do Profissional que deseja selecionar: ')
         return cpf
 
-    def mostra_mensagem(self, msg: str) -> None:
-        print(msg)
 
 
         

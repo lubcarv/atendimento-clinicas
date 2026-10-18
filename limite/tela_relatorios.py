@@ -11,7 +11,7 @@ class TelaRelatorio(TelaAbstrata):
         return self.le_num_inteiro('Escolha a opção: ', [0, 1, 2, 3, 4])
 
     def mostra_relatorio(self, titulo: str, linhas: list) -> None:
-        print(f'====== {titulo} ======')
+        print(f'\n====== {titulo} ======')
         for linha in linhas:
             print(linha)
 

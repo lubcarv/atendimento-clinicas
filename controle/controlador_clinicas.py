@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from controle.controlador_profissionais import ControladorProfissionais
 
 class ControladorClinicas:
-    def __init__(self, controlador_sistema: ControladorSistema, controlador_profissionais: ControladorProfissionais):
+    def __init__(self, controlador_sistema: ControladorSistema, controlador_profissionais: ControladorProfissionais) -> None:
         self.__controlador_sistema = controlador_sistema
         self.__controlador_profissionais = controlador_profissionais
         self.__tela_clinica = TelaClinica()
@@ -34,6 +34,7 @@ class ControladorClinicas:
                                   dados_clinica['localização'], dados_clinica['descrição'],
                                   dados_clinica['horário_abertura'], dados_clinica['horário_fechamento'])
                 self.__clinicas.append(clinica)
+                self.__tela_clinica.mostra_mensagem('Clínica incluída com sucesso!')
             else:
                 raise ClinicaRepetidaException(codigo)
         except ClinicaRepetidaException as e:
@@ -99,6 +100,7 @@ class ControladorClinicas:
         clinica = self.pega_clinica_por_codigo(codigo_clinica)
         try:
             if clinica is not None:
+                self.__controlador_profissionais.lista_profissionais()
                 cpf = self.__tela_clinica.seleciona_profissional()
                 profissional = self.__controlador_profissionais.pega_profissional_por_cpf(cpf)
                 if profissional is not None:
@@ -117,10 +119,11 @@ class ControladorClinicas:
             clinica = self.pega_clinica_por_codigo(codigo_clinica)
             try:
                 if clinica is not None:
+                    self.__controlador_profissionais.lista_profissionais()
                     cpf = self.__tela_clinica.seleciona_profissional()
                     profissional = self.__controlador_profissionais.pega_profissional_por_cpf(cpf)
                     if profissional is not None:
-                        if profissional in clinica:
+                        if profissional in clinica.profissionais:
                             clinica.excluir_profissional(profissional)
                             self.__tela_clinica.mostra_mensagem('Profissional desvinculado com sucesso!')
                         else:

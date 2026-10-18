@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     from controle.controlador_sistema import ControladorSistema
 
 class ControladorProfissionais:
-    def __init__(self, controlador_sistema: ControladorSistema):
+    def __init__(self, controlador_sistema: ControladorSistema) -> None:
         self.__controlador_sistema = controlador_sistema
         self.__tela_profissional = TelaProfissional()
         self.__profissionais = []

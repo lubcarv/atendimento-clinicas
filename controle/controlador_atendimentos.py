@@ -36,7 +36,7 @@ class ControladorAtendimentos:
 
     # ---------- métodos auxiliares (privados), usados no incluir e no alterar
 
-    def __busca_cadastros(self, dados: dict):
+    def __busca_cadastros(self, dados: dict) -> tuple:
         sistema = self.__controlador_sistema
 
         paciente = sistema.controlador_pacientes().pega_paciente_por_cpf(dados["cpf_paciente"])
@@ -58,7 +58,7 @@ class ControladorAtendimentos:
 
         return paciente, profissional, clinica, tipo_atendimento
 
-    def __verifica_regras_da_clinica(self, atendimento: Atendimento):
+    def __verifica_regras_da_clinica(self, atendimento: Atendimento) -> None:
         profissional = atendimento.profissional
         clinica = atendimento.clinica
         if profissional not in clinica.profissionais:
@@ -66,7 +66,7 @@ class ControladorAtendimentos:
         if not clinica.esta_aberta(atendimento):
             raise HorarioForaDoFuncionamentoException(clinica.nome)
 
-    def __verifica_acompanhante(self, atendimento: Atendimento):
+    def __verifica_acompanhante(self, atendimento: Atendimento) -> None:
         paciente = atendimento.paciente
         if paciente.maior_de_idade(atendimento.data) or atendimento.acompanhante is not None:
             return
@@ -76,7 +76,7 @@ class ControladorAtendimentos:
         atendimento.incluir_acompanhante(dados["nome"], dados["celular"],
                                          dados["cpf"], dados["data_nascimento"])
 
-    def __verifica_conflito_de_horario(self, novo: Atendimento):
+    def __verifica_conflito_de_horario(self, novo: Atendimento) -> None:
         for existente in self.__atendimentos:
             if existente.codigo == novo.codigo or existente.data != novo.data:
                 continue
@@ -90,7 +90,7 @@ class ControladorAtendimentos:
                 raise ValueError(f"O paciente {novo.paciente.nome} já tem o atendimento "
                                  f"{existente.codigo} nesse horário.")
 
-    def incluir_atendimento(self):
+    def incluir_atendimento(self) -> None:
         dados = self.__tela_atendimento.pega_dados_atendimento()
         try:
             if self.pega_atendimento_por_codigo(dados["codigo"]) is not None:
@@ -115,7 +115,7 @@ class ControladorAtendimentos:
                 TypeError, ValueError) as e:
             self.__tela_atendimento.mostra_mensagem(e)
 
-    def alterar_atendimento(self):
+    def alterar_atendimento(self) -> None:
         if not self.__atendimentos:
             self.__tela_atendimento.mostra_mensagem("Nenhum atendimento cadastrado.")
             return
@@ -161,7 +161,7 @@ class ControladorAtendimentos:
                     TypeError, ValueError) as e:
             self.__tela_atendimento.mostra_mensagem(e)
 
-    def lista_atendimentos(self):
+    def lista_atendimentos(self) -> None:
         if not self.__atendimentos:
             self.__tela_atendimento.mostra_mensagem("Nenhum atendimento cadastrado.")
             return
@@ -186,7 +186,7 @@ class ControladorAtendimentos:
                 "valor_pago": atendimento.valor_pago(),
                 "valor_restante": atendimento.valor_restante()})
 
-    def excluir_atendimento(self):
+    def excluir_atendimento(self) -> None:
         if not self.__atendimentos:
             self.__tela_atendimento.mostra_mensagem("Nenhum atendimento cadastrado.")
             return
@@ -201,10 +201,10 @@ class ControladorAtendimentos:
         except AtendimentoInexistenteException as e:
             self.__tela_atendimento.mostra_mensagem(e)
 
-    def retornar(self):
+    def retornar(self) -> None:
         self.__continua = False
 
-    def abre_tela(self):
+    def abre_tela(self) -> None:
         lista_opcoes = {1: self.incluir_atendimento, 2: self.alterar_atendimento,
                         3: self.lista_atendimentos, 4: self.excluir_atendimento,
                         0: self.retornar}

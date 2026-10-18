@@ -63,4 +63,4 @@ class TelaAbstrata(ABC):
             print('CPF inválido')
 
     def mostra_mensagem(self, msg: str) -> None:
-        print(msg)
+        print(f'\n{msg}')

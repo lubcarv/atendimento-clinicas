@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 class ControladorPagamentos:
 
-    def __init__(self, controlador_sistema: ControladorSistema):
+    def __init__(self, controlador_sistema: ControladorSistema) -> None:
         self.__controlador_sistema = controlador_sistema
         self.__tela_pagamento = TelaPagamento()
         self.__continua = True

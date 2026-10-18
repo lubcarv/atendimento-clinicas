@@ -34,7 +34,5 @@ class TelaPaciente(TelaAbstrata):
         cpf = self.le_CPF('CPF do paciente que deseja selecionar: ')
         return cpf
 
-    def mostra_mensagem(self, msg: str) -> None:
-        print(msg)
 
     

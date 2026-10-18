@@ -56,9 +56,6 @@ class TelaClinica(TelaAbstrata):
         cpf = self.le_CPF('Digite o CPF do profissional que deseja vincular: ')
         return cpf
 
-    def mostra_mensagem(self, msg) -> None:
-        print(msg)
-
     
 
         

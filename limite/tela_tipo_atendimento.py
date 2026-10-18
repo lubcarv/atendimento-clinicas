@@ -25,6 +25,3 @@ class TelaTipoAtendimento(TelaAbstrata):
     def seleciona_tipo_atendimento(self) -> int:
         codigo = self.le_texto('CÓDIGO DO TIPO DE ATENDIMENTO QUE DESEJA SELECIONAR: ')
         return codigo
-
-    def mostra_mensagem(self, msg: str) -> None:
-        print(msg)
