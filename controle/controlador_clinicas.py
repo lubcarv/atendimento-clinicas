@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from controle.controlador_profissionais import ControladorProfissionais
 
 class ControladorClinicas:
-    def __init__(self, controlador_sistema: ControladorSistema, controlador_profissionais: ControladorProfissionais):
+    def __init__(self, controlador_sistema: ControladorSistema, controlador_profissionais: ControladorProfissionais) -> None:
         self.__controlador_sistema = controlador_sistema
         self.__controlador_profissionais = controlador_profissionais
         self.__tela_clinica = TelaClinica()
@@ -71,7 +71,7 @@ class ControladorClinicas:
 
     def lista_clinicas(self) -> None:
         if len(self.__clinicas) == 0:
-            print('A lista de clínicas está vazia')
+            self.__tela_clinica.mostra_mensagem('A lista de clínicas está vazia.')
         else:
             for clinica in self.__clinicas:
                 self.__tela_clinica.mostra_clinica({'nome': clinica.nome, 'código': clinica.codigo, 'localização': clinica.localizacao, 
@@ -86,7 +86,7 @@ class ControladorClinicas:
             if clinica is not None:
                 self.__clinicas.remove(clinica)
                 self.lista_clinicas()
-                self.__tela_clinica.mostra_mensagem('Clinica removida com sucesso!')
+                self.__tela_clinica.mostra_mensagem('\nClinica removida com sucesso!')
             else:
                 raise ClinicaInexistenteException(codigo_clinica)
 
@@ -99,11 +99,12 @@ class ControladorClinicas:
         clinica = self.pega_clinica_por_codigo(codigo_clinica)
         try:
             if clinica is not None:
+                self.__controlador_profissionais.lista_profissionais()
                 cpf = self.__tela_clinica.seleciona_profissional()
                 profissional = self.__controlador_profissionais.pega_profissional_por_cpf(cpf)
                 if profissional is not None:
                     clinica.incluir_profissional(profissional)
-                    self.__tela_clinica.mostra_mensagem('Profissional vinculado com sucesso!')
+                    self.__tela_clinica.mostra_mensagem('\nProfissional vinculado com sucesso!')
                 else:
                     raise ProfissionalInexistenteException(cpf)
             else:
@@ -122,7 +123,7 @@ class ControladorClinicas:
                     if profissional is not None:
                         if profissional in clinica:
                             clinica.excluir_profissional(profissional)
-                            self.__tela_clinica.mostra_mensagem('Profissional desvinculado com sucesso!')
+                            self.__tela_clinica.mostra_mensagem('\nProfissional desvinculado com sucesso!')
                         else:
                             raise ProfissionalNaoVinculadoException(profissional.nome, clinica.nome)
                     else:

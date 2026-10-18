@@ -18,6 +18,10 @@ class ControladorRelatorios:
         titulo, qtd_linhas = self.__tela_relatorio.pega_dados_relatorio()
         atendimentos = self.__controlador_atendimentos.atendimentos
         ranking = Counter(a.clinica for a in atendimentos).most_common(qtd_linhas)
+
+        if not ranking:
+            self.__tela_relatorio.mostra_mensagem('Nenhum relatório para exibir')
+            return
         linhas = [
             f'{pos}º {clinica.nome}: {qtd} atendimentos'
             for pos, (clinica, qtd) in enumerate(ranking, start=1)
@@ -32,6 +36,10 @@ class ControladorRelatorios:
             self.__controlador_atendimentos.atendimentos,
             key=lambda a: a.valor_total(), reverse=True,
         )
+
+        if not ordenados:
+            self.__tela_relatorio.mostra_mensagem('Nenhum relatório para exibir')
+            return
 
         def formatar(atendimento: Atendimento):
             nomes = ', '.join(p.descricao for p in atendimento.procedimentos)
@@ -51,6 +59,9 @@ class ControladorRelatorios:
         titulo, qtd_linhas = self.__tela_relatorio.pega_dados_relatorio()
         atendimentos = self.__controlador_atendimentos.atendimentos
         ranking = Counter(p for a in atendimentos for p in a.procedimentos).most_common(qtd_linhas)
+        if not ranking:
+            self.__tela_relatorio.mostra_mensagem('Nenhum relatório para exibir')
+            return
         linhas = [
             f'{pos}º {proc.descricao}: {qtd} vezes'
             for pos, (proc, qtd) in enumerate(ranking, start=1)
@@ -69,6 +80,10 @@ class ControladorRelatorios:
                     procedimentos,
                     key=lambda p: p.custo, reverse=True,
                 )
+                
+        if not ordenados:
+            self.__tela_relatorio.mostra_mensagem('Nenhum relatório para exibir')
+            return
         
         linhas = ['-- Mais Caros --']
         for pos, p in enumerate(ordenados[:qtd_linhas], start=1):

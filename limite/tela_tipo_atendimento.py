@@ -27,4 +27,4 @@ class TelaTipoAtendimento(TelaAbstrata):
         return codigo
 
     def mostra_mensagem(self, msg: str) -> None:
-        print(msg)
+        print(f'\n{msg}')

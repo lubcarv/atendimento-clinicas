@@ -57,7 +57,7 @@ class TelaClinica(TelaAbstrata):
         return cpf
 
     def mostra_mensagem(self, msg) -> None:
-        print(msg)
+        print(f'\n{msg}')
 
     
 

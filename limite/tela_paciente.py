@@ -24,6 +24,7 @@ class TelaPaciente(TelaAbstrata):
                 'data_nascimento': data_nascimento}
 
     def mostra_paciente(self, dados_paciente: dict) -> None:
+        print('\n====== DETALHES DOS PACIENTES ======')
         print(f'NOME DO PACIENTE: {dados_paciente['nome']}')
         print(f'CELULAR DO PACIENTE: {dados_paciente['celular']}')
         print(f'CPF: {dados_paciente['cpf']}')
@@ -35,6 +36,6 @@ class TelaPaciente(TelaAbstrata):
         return cpf
 
     def mostra_mensagem(self, msg: str) -> None:
-        print(msg)
+        print(f'\n{msg}')
 
     
