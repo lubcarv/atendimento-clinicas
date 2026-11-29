@@ -181,8 +181,9 @@ class TelaAbstrata(ABC):
                 return texto
             print("Este campo não pode ficar vazio")
 
-    def converte_CPF(self, texto: str = "") -> str:
-        cpf = texto.strip().replace('-', '').replace('.', '')
-        if len(cpf) == 11 and cpf.isdigit():
-            return cpf
-        raise ValueError('CPF inválido')
+    def le_CPF(self, mensagem: str = "") -> str:
+        while True:
+            texto = input(mensagem).strip().replace('-', '').replace('.', '')
+            if len(texto) == 11 and texto.isdigit():
+                return texto
+            print('CPF inválido')
