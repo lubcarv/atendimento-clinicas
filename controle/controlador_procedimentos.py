@@ -24,42 +24,58 @@ class ControladorProcedimentos:
                 return procedimento
         return None
 
-    def __seleciona_atendimento(self) -> Atendimento:
-        controlador_atendimentos = self.__controlador_sistema.controlador_atendimentos()
-        if not controlador_atendimentos.atendimentos:
-            raise ValueError("Nenhum atendimento cadastrado.")
-        controlador_atendimentos.lista_atendimentos()
-        codigo = self.__tela_procedimento.seleciona_atendimento()
-        atendimento = controlador_atendimentos.pega_atendimento_por_codigo(codigo)
-        if atendimento is None:
-            raise AtendimentoInexistenteException(codigo)
-        return atendimento
+    # ---------- métodos auxiliares (privados)
 
-    def __mostra_procedimentos(self, atendimento: Atendimento) -> None:
+    def __seleciona_atendimento(self) -> Atendimento | None:
+        return self.__controlador_sistema.controlador_atendimentos().seleciona_atendimento()
+
+    def __salva(self, atendimento: Atendimento) -> None:
+        # O procedimento é gravado dentro do atendimento, então quem regrava é o DAO de atendimentos.
+        self.__controlador_sistema.controlador_atendimentos().salva_atendimento(atendimento)
+
+    def __dados_procedimentos(self, atendimento: Atendimento) -> list:
+        return [{"codigo": procedimento.codigo,
+                 "descricao": procedimento.descricao,
+                 "custo": procedimento.custo,
+                 "profissional": procedimento.profissional.nome,
+                 "cpf_profissional": procedimento.profissional.cpf}
+                for procedimento in atendimento.procedimentos]
+
+    def __seleciona_procedimento(self, atendimento: Atendimento) -> Procedimento | None:
         if not atendimento.procedimentos:
-            self.__tela_procedimento.mostra_mensagem("Nenhum procedimento registrado neste atendimento.")
-            return
-        for procedimento in atendimento.procedimentos:
-            self.__tela_procedimento.mostra_procedimento({
-                "codigo": procedimento.codigo,
-                "descricao": procedimento.descricao,
-                "custo": procedimento.custo,
-                "profissional": procedimento.profissional.nome})
+            raise ValueError("Nenhum procedimento registrado neste atendimento.")
+        codigo = self.__tela_procedimento.seleciona_procedimento(self.__dados_procedimentos(atendimento))
+        if codigo is None:
+            return None
+        procedimento = self.pega_procedimento_por_codigo(atendimento, codigo)
+        if procedimento is None:
+            raise ProcedimentoInexistenteException(codigo)
+        return procedimento
+
+    def __busca_profissional(self, cpf: str):
+        profissional = self.__controlador_sistema.controlador_profissionais().pega_profissional_por_cpf(cpf)
+        if profissional is None:
+            raise ProfissionalInexistenteException(cpf)
+        return profissional
+
+    # ---------- CRUD
 
     def incluir_procedimento(self) -> None:
         try:
             atendimento = self.__seleciona_atendimento()
+            if atendimento is None:
+                return
             dados = self.__tela_procedimento.pega_dados_procedimento()
+            if dados is None:
+                return
             if self.pega_procedimento_por_codigo(atendimento, dados["codigo"]) is not None:
                 raise ProcedimentoRepetidoException(dados["codigo"])
 
-            profissional = self.__controlador_sistema.controlador_profissionais().pega_profissional_por_cpf(
-                dados["cpf_profissional"])
-            if profissional is None:
-                raise ProfissionalInexistenteException(dados["cpf_profissional"])
-
+            profissional = self.__busca_profissional(dados["cpf_profissional"])
             atendimento.incluir_procedimento(dados["codigo"], dados["descricao"], dados["custo"], profissional)
-            self.__tela_procedimento.mostra_mensagem("Procedimento incluído com sucesso.")
+            self.__salva(atendimento)
+            self.__tela_procedimento.mostra_mensagem(
+                f"Procedimento incluído com sucesso.\nTotal do atendimento: R$ {atendimento.valor_total():.2f}")
 
         except (AtendimentoInexistenteException, ProcedimentoRepetidoException,
                 ProfissionalInexistenteException, TypeError, ValueError) as e:
@@ -68,26 +84,31 @@ class ControladorProcedimentos:
     def lista_procedimentos(self) -> None:
         try:
             atendimento = self.__seleciona_atendimento()
-            self.__mostra_procedimentos(atendimento)
-        except (AtendimentoInexistenteException, ValueError) as e:\
+            if atendimento is None:
+                return
+            if not atendimento.procedimentos:
+                raise ValueError("Nenhum procedimento registrado neste atendimento.")
+            self.__tela_procedimento.mostra_procedimentos(atendimento.codigo, self.__dados_procedimentos(atendimento))
+        except (AtendimentoInexistenteException, ValueError) as e:
             self.__tela_procedimento.mostra_mensagem(e)
 
     def alterar_procedimento(self) -> None:
         try:
             atendimento = self.__seleciona_atendimento()
-            if not atendimento.procedimentos:
-                raise ValueError("Nenhum procedimento registrado neste atendimento.")
-            self.__mostra_procedimentos(atendimento)
-            codigo = self.__tela_procedimento.seleciona_procedimento()
-            procedimento = self.pega_procedimento_por_codigo(atendimento, codigo)
+            if atendimento is None:
+                return
+            procedimento = self.__seleciona_procedimento(atendimento)
             if procedimento is None:
-                raise ProcedimentoInexistenteException(codigo)
+                return
 
-            dados = self.__tela_procedimento.pega_dados_procedimento()
-            profissional = self.__controlador_sistema.controlador_profissionais().pega_profissional_por_cpf(
-                dados["cpf_profissional"])
-            if profissional is None:
-                raise ProfissionalInexistenteException(dados["cpf_profissional"])
+            dados = self.__tela_procedimento.pega_dados_procedimento({
+                "codigo": procedimento.codigo,
+                "descricao": procedimento.descricao,
+                "custo": procedimento.custo,
+                "cpf_profissional": procedimento.profissional.cpf})
+            if dados is None:
+                return
+            profissional = self.__busca_profissional(dados["cpf_profissional"])
 
             novo_total = atendimento.valor_total() - procedimento.custo + dados["custo"]
             if novo_total < atendimento.valor_pago():
@@ -96,6 +117,7 @@ class ControladorProcedimentos:
             procedimento.custo = dados["custo"]
             procedimento.descricao = dados["descricao"]
             procedimento.profissional = profissional
+            self.__salva(atendimento)
             self.__tela_procedimento.mostra_mensagem("Procedimento alterado com sucesso.")
         except (AtendimentoInexistenteException, ProcedimentoInexistenteException,
                 ProfissionalInexistenteException, TypeError, ValueError) as e:
@@ -104,14 +126,15 @@ class ControladorProcedimentos:
     def excluir_procedimento(self) -> None:
         try:
             atendimento = self.__seleciona_atendimento()
-            if not atendimento.procedimentos:
-                raise ValueError("Nenhum procedimento registrado neste atendimento.")
-            self.__mostra_procedimentos(atendimento)
-            codigo = self.__tela_procedimento.seleciona_procedimento()
-            procedimento = self.pega_procedimento_por_codigo(atendimento, codigo)
+            if atendimento is None:
+                return
+            procedimento = self.__seleciona_procedimento(atendimento)
             if procedimento is None:
-                raise ProcedimentoInexistenteException(codigo)
+                return
+            if not self.__tela_procedimento.confirma_exclusao(procedimento.codigo):
+                return
             atendimento.excluir_procedimento(procedimento)
+            self.__salva(atendimento)
             self.__tela_procedimento.mostra_mensagem("Procedimento excluído.")
         except (AtendimentoInexistenteException, ProcedimentoInexistenteException, ValueError) as e:
             self.__tela_procedimento.mostra_mensagem(e)
