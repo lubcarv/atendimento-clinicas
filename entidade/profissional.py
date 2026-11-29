@@ -26,3 +26,8 @@ class Profissional(Pessoa):
         if not isinstance(registro_profissional, str):
             raise TypeError('O registro profissional precisa estar em formato de string')
         self.__registro_profissional = registro_profissional
+
+    def __eq__(self, other) -> bool:
+        if isinstance(other, Profissional):
+            return self.cpf == other.cpf
+        return False

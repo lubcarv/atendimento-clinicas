@@ -6,6 +6,7 @@ from exceptions.clinica_repetida_exception import ClinicaRepetidaException
 from exceptions.clinica_inexistente_exception import ClinicaInexistenteException
 from exceptions.profissional_inexistente_exception import ProfissionalInexistenteException
 from exceptions.profissional_nao_vinculado_exception import ProfissionalNaoVinculadoException
+from dao.dao_clinica import ClinicaDAO
 
 if TYPE_CHECKING:
     from controle.controlador_sistema import ControladorSistema
@@ -16,13 +17,10 @@ class ControladorClinicas:
         self.__controlador_sistema = controlador_sistema
         self.__controlador_profissionais = controlador_profissionais
         self.__tela_clinica = TelaClinica()
-        self.__clinicas = []
+        self.__clinica_dao = ClinicaDAO()
 
     def pega_clinica_por_codigo(self, codigo: str) -> Clinica:
-        for clinica in self.__clinicas:
-            if clinica.codigo == codigo:
-                return clinica
-        return None
+        return self.__clinica_dao.get(codigo)
 
     def incluir_clinica(self) -> None:
         dados_clinica = self.__tela_clinica.pega_dados_clinica()
@@ -33,7 +31,7 @@ class ControladorClinicas:
                 clinica = Clinica(dados_clinica['código'], dados_clinica['nome'],
                                   dados_clinica['localização'], dados_clinica['descrição'],
                                   dados_clinica['horário_abertura'], dados_clinica['horário_fechamento'])
-                self.__clinicas.append(clinica)
+                self.__clinica_dao.add(clinica)
                 self.__tela_clinica.mostra_mensagem('Clínica incluída com sucesso!')
             else:
                 raise ClinicaRepetidaException(codigo)
@@ -44,14 +42,19 @@ class ControladorClinicas:
         self.lista_clinicas()
         codigo_clinica = self.__tela_clinica.seleciona_clinica()
         clinica = self.pega_clinica_por_codigo(codigo_clinica)
+        
         try:
             if clinica is not None:
                 novos_dados_clinica = self.__tela_clinica.pega_dados_clinica()
                 abertura = novos_dados_clinica['horário_abertura']
                 fechamento = novos_dados_clinica['horário_fechamento']
+                novo_codigo = novos_dados_clinica['código']
 
                 if abertura >= fechamento:
                     raise ValueError('O horário de abertura precisa ser menor que o horário de fechamento')
+
+                if novo_codigo != codigo_clinica and self.pega_clinica_por_codigo(novo_codigo) is not None:
+                    raise ValueError(f'Já existe uma clínica  com o código {novo_codigo}')
 
                 clinica.nome = novos_dados_clinica['nome']
                 clinica.codigo = novos_dados_clinica['código']
@@ -64,6 +67,12 @@ class ControladorClinicas:
                     clinica.horario_abertura = abertura
                     clinica.horario_fechamento = fechamento
 
+                if novo_codigo != codigo_clinica:
+                    self.__clinica_dao.remove(codigo_clinica)
+
+                self.__clinica_dao.add(clinica)
+                self.__tela_clinica.mostra_mensagem('Clínica alterado com sucesso!')
+
             else:
                 raise ClinicaInexistenteException(codigo_clinica)
 
@@ -71,13 +80,14 @@ class ControladorClinicas:
             self.__tela_clinica.mostra_mensagem(e)
 
     def lista_clinicas(self) -> None:
-        if len(self.__clinicas) == 0:
-            print('A lista de clínicas está vazia')
-        else:
-            for clinica in self.__clinicas:
-                self.__tela_clinica.mostra_clinica({'nome': clinica.nome, 'código': clinica.codigo, 'localização': clinica.localizacao, 
-                                                    'descrição': clinica.descricao, 'horário_abertura': clinica.horario_abertura,
-                                                    'horário_fechamento': clinica.horario_fechamento, 'profissionais': clinica.profissionais})
+        clinicas = self.__clinica_dao.get_all()
+        if not clinicas:
+            self.__tela_clinica.mostra_mensagem('Nenhuma clínica cadastrada')
+            return
+        for clinica in clinicas:
+            self.__tela_clinica.mostra_clinica({'nome': clinica.nome, 'código': clinica.codigo, 'localização': clinica.localizacao, 
+                                                'descrição': clinica.descricao, 'horário_abertura': clinica.horario_abertura,
+                                                'horário_fechamento': clinica.horario_fechamento, 'profissionais': clinica.profissionais})
 
     def excluir_clinica(self) -> None:
         self.lista_clinicas()
@@ -85,8 +95,7 @@ class ControladorClinicas:
         clinica = self.pega_clinica_por_codigo(codigo_clinica)
         try:
             if clinica is not None:
-                self.__clinicas.remove(clinica)
-                self.lista_clinicas()
+                self.__clinica_dao.remove(codigo_clinica)
                 self.__tela_clinica.mostra_mensagem('Clinica removida com sucesso!')
             else:
                 raise ClinicaInexistenteException(codigo_clinica)
@@ -105,6 +114,7 @@ class ControladorClinicas:
                 profissional = self.__controlador_profissionais.pega_profissional_por_cpf(cpf)
                 if profissional is not None:
                     clinica.incluir_profissional(profissional)
+                    self.__clinica_dao.add(clinica)
                     self.__tela_clinica.mostra_mensagem('Profissional vinculado com sucesso!')
                 else:
                     raise ProfissionalInexistenteException(cpf)
@@ -125,6 +135,7 @@ class ControladorClinicas:
                     if profissional is not None:
                         if profissional in clinica.profissionais:
                             clinica.excluir_profissional(profissional)
+                            self.__clinica_dao.add(clinica)
                             self.__tela_clinica.mostra_mensagem('Profissional desvinculado com sucesso!')
                         else:
                             raise ProfissionalNaoVinculadoException(profissional.nome, clinica.nome)
@@ -132,7 +143,7 @@ class ControladorClinicas:
                         raise ProfissionalInexistenteException(cpf)
                 else:
                     raise ClinicaInexistenteException(codigo_clinica)
-            except (ClinicaInexistenteException, ProfissionalInexistenteException, TypeError, ValueError) as e:
+            except (ClinicaInexistenteException, ProfissionalNaoVinculadoException, ProfissionalInexistenteException, TypeError, ValueError) as e:
                 self.__tela_clinica.mostra_mensagem(e)
     
 
