@@ -1,32 +1,47 @@
+from __future__ import annotations
 from limite.tela_abstrata import TelaAbstrata
 
 
 class TelaProcedimento(TelaAbstrata):
 
     def tela_opcoes(self) -> int:
-        print("\n____ Procedimentos ____")
-        print("1 - Incluir")
-        print("2 - Alterar")
-        print("3 - Listar")
-        print("4 - Excluir")
-        print("0 - Retornar")
-        return self.le_num_inteiro("Escolha a opção: ", [0, 1, 2, 3, 4])
+        return self.menu('Procedimentos', {1: 'Incluir', 2: 'Alterar', 3: 'Listar', 4: 'Excluir', 0: 'Retornar'})
 
-    def seleciona_atendimento(self) -> str:
-        return self.le_texto("Código do atendimento: ")
+    def pega_dados_procedimento(self, atuais: dict = None) -> dict | None:
+        """Sem atuais: inclusão, pede também o código.
+        Com atuais: alteração, com os dados de agora já preenchidos (o código não muda)."""
+        campos = [('descricao', 'Descrição'),
+                  ('custo', 'Custo (R$)'),
+                  ('cpf_profissional', 'CPF do profissional')]
+        if atuais is None:
+            campos.insert(0, ('codigo', 'Código do procedimento'))
+            return self.formulario('Incluir procedimento', campos, self.__converte_procedimento)
 
-    def pega_dados_procedimento(self) -> dict:
-        print("\n____ Dados do procedimento ____")
-        dados = {"codigo": self.le_texto("CÓDIGO DO PROCEDIMENTO: "),
-                 "descricao": self.le_texto("DESCRIÇÃO DO PROCEDIMENTO: "),
-                 "custo": self.le_valor("CUSTO DO PROCEDIMENTO: R$"),
-                 "cpf_profissional": self.le_CPF("CPF DO PROFISSIONAL: ")}
+        iniciais = {'descricao': atuais['descricao'],
+                    'custo': f"{atuais['custo']:.2f}",
+                    'cpf_profissional': atuais['cpf_profissional']}
+        return self.formulario(f"Alterar procedimento {atuais['codigo']}", campos,
+                               self.__converte_procedimento, iniciais)
+
+    def __converte_procedimento(self, valores: dict) -> dict:
+        dados = {'descricao': self.converte_texto(valores['descricao'], 'Descrição'),
+                 'custo': self.converte_valor(valores['custo'], 'Custo'),
+                 'cpf_profissional': self.converte_CPF(valores['cpf_profissional'], 'CPF do profissional')}
+        if 'codigo' in valores:
+            dados['codigo'] = self.converte_texto(valores['codigo'], 'Código do procedimento')
         return dados
 
-    def mostra_procedimento(self, dados_procedimento: dict) -> None:
-        print(f"Código: {dados_procedimento['codigo']} | Descrição: {dados_procedimento['descricao']} | "
-              f"Custo: R$ {dados_procedimento['custo']:.2f} | "
-              f"Profissional: {dados_procedimento['profissional']}")
+    def __resumo(self, dados: dict) -> str:
+        return (f"{dados['codigo']} | {dados['descricao']} | R$ {dados['custo']:.2f} | "
+                f"Profissional: {dados['profissional']}")
 
-    def seleciona_procedimento(self) -> str:
-        return self.le_texto("Código do procedimento: ")
+    def seleciona_procedimento(self, procedimentos: list) -> str | None:
+        opcoes = {dados['codigo']: self.__resumo(dados) for dados in procedimentos}
+        return self.seleciona('Selecione o procedimento', opcoes)
+
+    def mostra_procedimentos(self, codigo_atendimento: str, procedimentos: list) -> None:
+        linhas = [self.__resumo(dados) for dados in procedimentos]
+        self.mostra_lista(f'Procedimentos do atendimento {codigo_atendimento}', linhas)
+
+    def confirma_exclusao(self, codigo: str) -> bool:
+        return self.confirma(f'Excluir o procedimento {codigo}?')
