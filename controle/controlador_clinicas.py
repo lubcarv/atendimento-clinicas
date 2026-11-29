@@ -76,7 +76,7 @@ class ControladorClinicas:
             else:
                 raise ClinicaInexistenteException(codigo_clinica)
 
-        except ClinicaInexistenteException as e:
+        except (ClinicaInexistenteException, ValueError) as e:
             self.__tela_clinica.mostra_mensagem(e)
 
     def lista_clinicas(self) -> None:

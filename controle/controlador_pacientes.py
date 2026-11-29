@@ -4,6 +4,7 @@ from limite.tela_paciente import TelaPaciente
 from entidade.paciente import Paciente
 from exceptions.paciente_repetido_exception import PacienteRepetidoException
 from exceptions.paciente_inexistente_exception import PacienteInexistenteException
+from dao.dao_paciente import PacienteDAO
 
 if TYPE_CHECKING:
     from controle.controlador_sistema import ControladorSistema
@@ -12,13 +13,10 @@ class ControladorPacientes:
     def __init__(self, controlador_sistema: ControladorSistema) -> None:
         self.__controlador_sistema = controlador_sistema
         self.__tela_paciente = TelaPaciente()
-        self.__pacientes = []
+        self.__paciente_dao = PacienteDAO
 
     def pega_paciente_por_cpf(self, cpf: str) -> Paciente | None:
-        for paciente in self.__pacientes:
-            if paciente.cpf == cpf:
-                return paciente
-        return None
+        self.__paciente_dao.get(cpf)
 
     def incluir_paciente(self) -> None:
         dados_paciente = self.__tela_paciente.pega_dados_paciente()
@@ -27,8 +25,8 @@ class ControladorPacientes:
         try:
             if paciente == None:
                 paciente = Paciente(dados_paciente['nome'], dados_paciente['celular'], dados_paciente['cpf'], dados_paciente['data_nascimento'])
-                self.__pacientes.append(paciente)
-                self.__tela_paciente.mostra_mensagem("Paciente incluído.")
+                self.__paciente_dao.add(paciente)
+                self.__tela_paciente.mostra_mensagem("Paciente incluído com sucesso!")
 
             else:
                 raise PacienteRepetidoException(cpf)
@@ -43,24 +41,35 @@ class ControladorPacientes:
         try:
             if paciente is not None:
                 novos_dados_paciente = self.__tela_paciente.pega_dados_paciente()
+                novo_cpf = novos_dados_paciente['cpf']
+
+                if novo_cpf != cpf_paciente and self.pega_paciente_por_cpf(novo_cpf) is not None:
+                    raise ValueError(f'Já existe um paciente com o código {novo_cpf}')
+
                 paciente.nome = novos_dados_paciente['nome']
                 paciente.celular = novos_dados_paciente['celular']
                 paciente.cpf = novos_dados_paciente['cpf']
                 paciente.data_nascimento = novos_dados_paciente['data_nascimento']
-                self.__tela_paciente.mostra_mensagem("Paciente alterado.")
+
+                if novo_cpf != cpf_paciente:
+                    self.__paciente_dao.remove(cpf_paciente)
+
+                self.__paciente_dao.add(paciente)
+                self.__tela_paciente.mostra_mensagem("Paciente alterado com sucesso!")
             else:
                 raise PacienteInexistenteException(cpf_paciente)
 
-        except PacienteInexistenteException as e:
+        except (PacienteInexistenteException, ValueError) as e:
             self.__tela_paciente.mostra_mensagem(e)
 
     def lista_pacientes(self) -> None:
-        if len(self.__pacientes) == 0:
-            print('A lista de pacientes está vazia')
-        else:
-            for paciente in self.__pacientes:
-                self.__tela_paciente.mostra_paciente({'nome': paciente.nome, 'celular': paciente.celular, 
-                                                    'cpf': paciente.cpf, 'data_nascimento': paciente.data_nascimento})
+        pacientes = self.__paciente_dao.get_all()
+        if not pacientes:
+            self.__tela_paciente('Nenhum paciente cadastrado')
+            return
+        for paciente in pacientes:
+            self.__tela_paciente.mostra_paciente({'nome': paciente.nome, 'celular': paciente.celular, 
+                                                'cpf': paciente.cpf, 'data_nascimento': paciente.data_nascimento})
 
     def excluir_paciente(self) -> None:
         self.lista_pacientes()
@@ -69,7 +78,8 @@ class ControladorPacientes:
 
         try:
             if paciente is not None:
-                self.__pacientes.remove(paciente)
+                self.__paciente_dao.remove(cpf_paciente)
+                self.__tela_paciente.mostra_mensagem('Paciente removido com sucesso!')
                 self.lista_pacientes()
 
             else:

@@ -2,6 +2,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from limite.tela_relatorios import TelaRelatorio
 from collections import Counter
+from dao.dao_relatorios import RelatorioDAO
+from entidade.relatorio import Relatorio
 
 if TYPE_CHECKING:
     from controle.controlador_sistema import ControladorSistema
@@ -13,6 +15,11 @@ class ControladorRelatorios:
         self.__controlador_sistema = controlador_sistema
         self.__tela_relatorio = TelaRelatorio()
         self.__controlador_atendimentos = controlador_atendimentos
+        self.__relatorio_dao = RelatorioDAO()
+
+    def __salvar_e_mostrar(self, titulo: str, linhas: list) -> None:
+        self.__relatorio_dao.add(Relatorio(titulo, linhas))
+        self.__tela_relatorio.mostra_relatorio(titulo, linhas)
 
     def clinica_com_mais_atendimentos(self) -> None:
         titulo, qtd_linhas = self.__tela_relatorio.pega_dados_relatorio()
@@ -27,8 +34,7 @@ class ControladorRelatorios:
             f'{pos}º {clinica.nome}: {qtd} atendimentos'
             for pos, (clinica, qtd) in enumerate(ranking, start=1)
         ]
-
-        self.__tela_relatorio.mostra_relatorio(titulo, linhas)
+        self.__salvar_e_mostrar(titulo, linhas)
 
     def atendimentos_mais_caros_e_mais_baratos(self) -> None:
         titulo, qtd_linhas = self.__tela_relatorio.pega_dados_relatorio()
@@ -54,7 +60,7 @@ class ControladorRelatorios:
         for pos, a in enumerate(reversed(ordenados[-qtd_linhas:]), start=1):
             linhas.append(f'{pos}º {formatar(a)}')
 
-        self.__tela_relatorio.mostra_relatorio(titulo, linhas)
+        self.__salvar_e_mostrar(titulo, linhas)
 
     def procedimentos_mais_realizados(self) -> None:
         titulo, qtd_linhas = self.__tela_relatorio.pega_dados_relatorio()
@@ -69,7 +75,7 @@ class ControladorRelatorios:
             f'{pos}º {proc.descricao}: {qtd} vezes'
             for pos, (proc, qtd) in enumerate(ranking, start=1)
         ]
-        self.__tela_relatorio.mostra_relatorio(titulo, linhas)
+        self.__salvar_e_mostrar(titulo, linhas)
 
     def procedimentos_mais_caros_e_mais_baratos(self) -> None:
         titulo, qtd_linhas = self.__tela_relatorio.pega_dados_relatorio()
@@ -96,7 +102,17 @@ class ControladorRelatorios:
         for pos, p in enumerate(reversed(ordenados[-qtd_linhas:]), start=1):
             linhas.append(f'{pos}º {p.descricao} - R$ {p.custo:.2f}')
         
-        self.__tela_relatorio.mostra_relatorio(titulo, linhas)
+        self.__salvar_e_mostrar(titulo, linhas)
+
+    def listar_relatorios(self) -> None:
+        relatorios = list(self.__relatorio_dao.get_all())
+
+        if not relatorios:
+            self.__tela_relatorio.mostra_mensagem('Nenhum relatório salvo.')
+            return
+
+        for relatorio in relatorios:
+            self.__tela_relatorio.mostra_relatorio(relatorio.titulo, relatorio.linhas)
 
     def retornar(self) -> None:
         self.__controlador_sistema.abre_tela()
@@ -107,6 +123,7 @@ class ControladorRelatorios:
             2: self.atendimentos_mais_caros_e_mais_baratos,
             3: self.procedimentos_mais_realizados,
             4: self.procedimentos_mais_caros_e_mais_baratos,
+            5: self.listar_relatorios,
             0: self.retornar,
         }
         continua = True

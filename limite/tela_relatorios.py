@@ -7,8 +7,9 @@ class TelaRelatorio(TelaAbstrata):
         print('2. Atendimentos Mais Caros e Mais Baratos')
         print('3. Procedimentos Mais Realizados')
         print('4. Procedimentos Mais Caros e Mais Baratos')
+        print('5. Listar Relatórios Salvos')
         print('0. Retornar')
-        return self.le_num_inteiro('Escolha a opção: ', [0, 1, 2, 3, 4])
+        return self.le_num_inteiro('Escolha a opção: ', [0, 1, 2, 3, 4, 5])
 
     def mostra_relatorio(self, titulo: str, linhas: list) -> None:
         print(f'\n====== {titulo} ======')
