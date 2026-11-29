@@ -1,24 +1,23 @@
+import FreeSimpleGUI as sg
 from limite.tela_abstrata import TelaAbstrata
 
 
 class TelaSistema(TelaAbstrata):
 
     def tela_opcoes(self) -> int:
-        print("\n" + "=" * 40)
-        print("   SISTEMA DE ATENDIMENTO DE CLÍNICAS")
-        print("=" * 40)
-        print("Cadastros")
-        print("   1 - Pacientes")
-        print("   2 - Profissionais")
-        print("   3 - Clínicas")
-        print("   4 - Tipos de atendimento")
-        print("Registros")
-        print("   5 - Atendimentos")
-        print("   6 - Procedimentos")
-        print("   7 - Pagamentos")
-        print("Consultas")
-        print("   8 - Relatórios")
-        print()
-        print("   0 - Finalizar sistema")
-        print("-" * 40)
-        return self.le_num_inteiro("Escolha a opção: ", [0, 1, 2, 3, 4, 5, 6, 7, 8])
+        def botao(texto: str, numero: int) -> sg.Button:
+            return sg.Button(texto, key=numero, size=(20, 1))
+
+        layout = [
+            [sg.Text('Sistema de Atendimento de Clínicas', font=('Helvetica', 16))],
+            [sg.Frame('Cadastros', [[botao('Pacientes', 1), botao('Profissionais', 2)],
+                                    [botao('Clínicas', 3), botao('Tipos de atendimento', 4)]])],
+            [sg.Frame('Registros', [[botao('Atendimentos', 5), botao('Procedimentos', 6)],
+                                    [botao('Pagamentos', 7)]])],
+            [sg.Frame('Consultas', [[botao('Relatórios', 8)]])],
+            [sg.Button('Finalizar sistema', key=0)]
+        ]
+        opcao, _ = self.abre_janela('Clínicas', layout)
+        if opcao is None:
+            return 0
+        return opcao
