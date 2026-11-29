@@ -126,7 +126,7 @@ class TelaAbstrata(ABC):
         except ValueError:
             raise ValueError(f'O campo "{campo}" precisa estar no formato hh:mm.')
 
-    def converte_CPF(self, texto: str, campo: str) -> str:
+    def converte_CPF(self, texto: str, campo: str = 'CPF') -> str:
         cpf = texto.strip().replace('-', '').replace('.', '')
         if len(cpf) != 11 or not cpf.isdigit():
             raise ValueError(f'O campo "{campo}" precisa ter 11 dígitos.')
