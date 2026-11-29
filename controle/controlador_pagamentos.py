@@ -29,28 +29,30 @@ class ControladorPagamentos:
 
     # ---------- métodos auxiliares (privados)
 
-    def __seleciona_atendimento(self) -> Atendimento:
-        controlador_atendimentos = self.__controlador_sistema.controlador_atendimentos()
-        if not controlador_atendimentos.atendimentos:
-            raise ValueError("Nenhum atendimento cadastrado.")
-        controlador_atendimentos.lista_atendimentos()
-        codigo = self.__tela_pagamento.seleciona_atendimento()
-        atendimento = controlador_atendimentos.pega_atendimento_por_codigo(codigo)
-        if atendimento is None:
-            raise AtendimentoInexistenteException(codigo)
-        return atendimento
+    def __seleciona_atendimento(self) -> Atendimento | None:
+        return self.__controlador_sistema.controlador_atendimentos().seleciona_atendimento()
 
-    def __mostra_pagamentos(self, atendimento: Atendimento) -> None:
+    def __salva(self, atendimento: Atendimento) -> None:
+        # O pagamento é gravado dentro do atendimento, então quem regrava é o DAO de atendimentos.
+        self.__controlador_sistema.controlador_atendimentos().salva_atendimento(atendimento)
+
+    def __dados_pagamentos(self, atendimento: Atendimento) -> list:
+        return [{"codigo": pagamento.codigo,
+                 "modalidade": pagamento.modalidade(),
+                 "data": pagamento.data,
+                 "valor_pago": pagamento.valor_pago}
+                for pagamento in atendimento.pagamentos]
+
+    def __seleciona_pagamento(self, atendimento: Atendimento) -> Pagamento | None:
         if not atendimento.pagamentos:
-            self.__tela_pagamento.mostra_mensagem("Nenhum pagamento registrado neste atendimento.")
-            return
-        for pagamento in atendimento.pagamentos:
-            self.__tela_pagamento.mostra_pagamento({
-                "codigo": pagamento.codigo,
-                "modalidade": pagamento.modalidade(),
-                "data": pagamento.data,
-                "valor_pago": pagamento.valor_pago})
-        self.__tela_pagamento.mostra_mensagem(f"Valor restante: R$ {atendimento.valor_restante():.2f}")
+            raise ValueError("Nenhum pagamento registrado neste atendimento.")
+        codigo = self.__tela_pagamento.seleciona_pagamento(self.__dados_pagamentos(atendimento))
+        if codigo is None:
+            return None
+        pagamento = self.pega_pagamento_por_codigo(atendimento, codigo)
+        if pagamento is None:
+            raise PagamentoInexistenteException(codigo)
+        return pagamento
 
     def __modalidade_de(self, pagamento: Pagamento) -> int:
         if isinstance(pagamento, PagamentoPix):
@@ -64,8 +66,14 @@ class ControladorPagamentos:
     def incluir_pagamento(self) -> None:
         try:
             atendimento = self.__seleciona_atendimento()
+            if atendimento is None:
+                return
             modalidade = self.__tela_pagamento.seleciona_modalidade()
+            if modalidade is None:
+                return
             dados = self.__tela_pagamento.pega_dados_pagamento(modalidade)
+            if dados is None:
+                return
             if self.pega_pagamento_por_codigo(atendimento, dados["codigo"]) is not None:
                 raise PagamentoRepetidoException(dados["codigo"])
 
@@ -77,8 +85,9 @@ class ControladorPagamentos:
             else:
                 atendimento.incluir_pagamento_cartao(dados["codigo"], dados["data"], dados["valor_pago"],
                                                      dados["numero_cartao"], dados["bandeira"])
-            self.__tela_pagamento.mostra_mensagem("Pagamento incluído com sucesso.")
-            self.__tela_pagamento.mostra_mensagem(f"Valor restante: R$ {atendimento.valor_restante():.2f}")
+            self.__salva(atendimento)
+            self.__tela_pagamento.mostra_mensagem(
+                f"Pagamento incluído com sucesso.\nValor restante: R$ {atendimento.valor_restante():.2f}")
 
         except (AtendimentoInexistenteException, PagamentoRepetidoException,
                 PagamentoAposAtendimentoException, ValorPagoExcedenteException,
@@ -88,16 +97,22 @@ class ControladorPagamentos:
     def alterar_pagamento(self) -> None:
         try:
             atendimento = self.__seleciona_atendimento()
-            if not atendimento.pagamentos:
-                raise ValueError("Nenhum pagamento registrado neste atendimento.")
-            self.__mostra_pagamentos(atendimento)
-            codigo = self.__tela_pagamento.seleciona_pagamento()
-            pagamento = self.pega_pagamento_por_codigo(atendimento, codigo)
+            if atendimento is None:
+                return
+            pagamento = self.__seleciona_pagamento(atendimento)
             if pagamento is None:
-                raise PagamentoInexistenteException(codigo)
+                return
 
             modalidade = self.__modalidade_de(pagamento)
-            dados = self.__tela_pagamento.pega_dados_pagamento(modalidade, pede_codigo=False)
+            atuais = {"codigo": pagamento.codigo, "data": pagamento.data, "valor_pago": pagamento.valor_pago}
+            if modalidade == 2:
+                atuais["cpf_pagador"] = pagamento.cpf_pagador
+            elif modalidade == 3:
+                atuais["numero_cartao"] = pagamento.numero_cartao
+                atuais["bandeira"] = pagamento.bandeira
+            dados = self.__tela_pagamento.pega_dados_pagamento(modalidade, atuais)
+            if dados is None:
+                return
 
             # As regras são conferidas ANTES de mudar qualquer coisa.
             if dados["data"] > atendimento.data:
@@ -116,7 +131,9 @@ class ControladorPagamentos:
                 pagamento.cpf_pagador = dados["cpf_pagador"]
             pagamento.valor_pago = dados["valor_pago"]
             pagamento.data = dados["data"]
-            self.__tela_pagamento.mostra_mensagem("Pagamento alterado com sucesso.")
+            self.__salva(atendimento)
+            self.__tela_pagamento.mostra_mensagem(
+                f"Pagamento alterado com sucesso.\nValor restante: R$ {atendimento.valor_restante():.2f}")
 
         except (AtendimentoInexistenteException, PagamentoInexistenteException,
                 PagamentoAposAtendimentoException, ValorPagoExcedenteException,
@@ -126,22 +143,29 @@ class ControladorPagamentos:
     def lista_pagamentos(self) -> None:
         try:
             atendimento = self.__seleciona_atendimento()
-            self.__mostra_pagamentos(atendimento)
+            if atendimento is None:
+                return
+            if not atendimento.pagamentos:
+                raise ValueError("Nenhum pagamento registrado neste atendimento.")
+            self.__tela_pagamento.mostra_pagamentos(atendimento.codigo, self.__dados_pagamentos(atendimento),
+                                                    atendimento.valor_restante())
         except (AtendimentoInexistenteException, ValueError) as e:
             self.__tela_pagamento.mostra_mensagem(e)
 
     def excluir_pagamento(self) -> None:
         try:
             atendimento = self.__seleciona_atendimento()
-            if not atendimento.pagamentos:
-                raise ValueError("Nenhum pagamento registrado neste atendimento.")
-            self.__mostra_pagamentos(atendimento)
-            codigo = self.__tela_pagamento.seleciona_pagamento()
-            pagamento = self.pega_pagamento_por_codigo(atendimento, codigo)
+            if atendimento is None:
+                return
+            pagamento = self.__seleciona_pagamento(atendimento)
             if pagamento is None:
-                raise PagamentoInexistenteException(codigo)
+                return
+            if not self.__tela_pagamento.confirma_exclusao(pagamento.codigo):
+                return
             atendimento.excluir_pagamento(pagamento)
-            self.__tela_pagamento.mostra_mensagem("Pagamento excluído.")
+            self.__salva(atendimento)
+            self.__tela_pagamento.mostra_mensagem(
+                f"Pagamento excluído.\nValor restante: R$ {atendimento.valor_restante():.2f}")
         except (AtendimentoInexistenteException, PagamentoInexistenteException, ValueError) as e:
             self.__tela_pagamento.mostra_mensagem(e)
 
