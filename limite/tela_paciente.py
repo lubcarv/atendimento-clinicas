@@ -5,42 +5,37 @@ class TelaPaciente(TelaAbstrata):
     def tela_opcoes(self) -> int:
         return self.menu('Pacientes', {1: 'Incluir', 2: 'Alterar', 3: 'Listar', 4: 'Excluir', 0: 'Retornar'})
 
-    def pega_dados_paciente(self) -> dict:
+    def pega_dados_paciente(self, iniciais: dict = None) -> dict:
         campos = [('nome', 'Nome:'),
                   ('celular', 'Celular:'),
                   ('cpf', 'CPF:'),
                   ('data_nascimento','Data de Nascimento (dd/mm/aaaa):')]
-        return self.formulario('Dados do Paciente', campos, self.__conv)
+        return self.formulario('Dados do Paciente', campos, self.__converte_paciente, iniciais)
 
     def __converte_paciente(self, valores: dict) -> dict:
-        nome = valores['nome'].strip()
-        celular = valores['celular'].strip()
-
-        if not nome or not celular:
-            raise ValueError('Preencha o nome e o celular.')
-
-        cpf = self.converte_CPF(valores['cpf'])
-
-        try:
-            data_nascimento = datetime.strptime(valores['data_nascimento'].strip(), '%d/%m/%Y').date()
-        except ValueError:
-            raise ValueError('Data inválida. Use dd/mm/aaaa.')
+        nome = self.converte_texto(valores['nome'], 'Nome')
+        celular = self.converte_texto(valores['celular'], 'Celular')
+        cpf = self.converte_CPF(valores['cpf'], 'CPF')
+        data_nascimento = self.converte_data(valores['data_nascimento'], 'Data de Nascimento')
 
         return {'nome': nome,
                 'celular': celular,
                 'cpf': cpf,
                 'data_nascimento': data_nascimento}
 
-    def mostra_paciente(self, dados_paciente: dict) -> None:
-        print(f'NOME DO PACIENTE: {dados_paciente['nome']}')
-        print(f'CELULAR DO PACIENTE: {dados_paciente['celular']}')
-        print(f'CPF: {dados_paciente['cpf']}')
-        print(f'DATA DE NASCIMENTO (dd/mm/aaaa): {dados_paciente['data_nascimento']}')
-        print('\n')
+    def mostra_pacientes(self, pacientes: list) -> None:
+        linhas = []
+        for p in pacientes:
+            linhas += [f'Nome: {p['nome']}',
+                       f'Celular: {p['celular']}',
+                       f'CPF: {p['cpf']}',
+                       f'Data de Nascimento: {p['data_nascimento']}',
+                       '']
+        self.mostra_lista('Pacientes', linhas)
 
-    def seleciona_paciente(self) -> str:
-        cpf = self.le_CPF('CPF do paciente que deseja selecionar: ')
-        return cpf
+    def seleciona_paciente(self, pacientes: list) -> str:
+        opcoes = {p['cpf']: f"{p['nome']} - CPF {p['cpf']}" for p in pacientes}
+        return self.seleciona('Selecione o paciente', opcoes)
 
 
     

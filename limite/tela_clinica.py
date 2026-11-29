@@ -3,59 +3,55 @@ from limite.tela_abstrata import TelaAbstrata
 
 class TelaClinica(TelaAbstrata):
     def tela_opcoes(self) -> int:
-        print('\n====== Sistema de Clínicas ======')
-        print('1. Incluir Clínica')
-        print('2. Alterar Clínica')
-        print('3. Lista de Clínicas')
-        print('4. Excluir Clínica')
-        print('5. Vincular Profissional')
-        print('6. Desvincular Profissional')
-        print('0. Retornar')
-        return self.le_num_inteiro('Escolha a opção: ', [0, 1, 2, 3, 4, 5, 6])
+        return self.menu('Clínicas', {1: 'Incluir', 2: 'Alterar', 3: 'Listar', 4: 'Excluir', 5: 'Vincular Profissional', 6: 'Desvincular Profissional', 0: 'Retornar'})
 
-    def pega_dados_clinica(self) -> dict:
-        print("\n====== DADOS DA CLÍNICA ======")
-        codigo = self.le_texto('Código: ')
-        nome = self.le_texto('Nome: ')
-        localizacao = self.le_texto('Localização: ')
-        descricao = self.le_texto('Descrição: ')
-        horario_abertura, horario_fechamento = self.pega_horarios()
+    def pega_dados_clinica(self, iniciais: dict = None) -> dict:
+        campos = [('codigo', 'Código:'),
+                  ('nome', 'Nome:'),
+                  ('localizacao', 'Localização:'),
+                  ('descricao', 'Descrição:'),
+                  ('horario_abertura', 'Horário de Abertura (HH:MM)'),
+                  ('horario_fechamento', 'Horário de Fechamento (HH:MM)')
+        ]
+        return self.formulario('Dados da Clínica', campos, self.__converte_clinica, iniciais)
 
-        return {'código': codigo,
-                'nome': nome,
-                'localização': localizacao,
-                'descrição': descricao,
-                'horário_abertura': horario_abertura,
-                'horário_fechamento': horario_fechamento}
+    def __converte_clinica(self, valores: dict) -> dict:
+        dados = {'codigo': self.converte_texto(valores['codigo'], 'Código'),
+                 'nome': self.converte_texto(valores['nome'], 'Nome'),
+                 'localizacao': self.converte_texto(valores['localizacao'], 'Localização'),
+                 'descricao': self.converte_texto(valores['descricao'], 'Descrição'),
+                 'horario_abertura': self.converte_horario(valores['horario_abertura'], 'Horário de Abertura'),
+                 'horario_fechamento': self.converte_horario(valores['horario_fechamento'], 'Horário de Fechamento')}
 
-    def mostra_clinica(self, dados_clinica: dict) -> None:
-        print('\n====== DETALHES DA CLÍNICA ======')
-        print(f'NOME DA CLÍNICA: {dados_clinica["nome"]}')
-        print(f'CÓDIGO DA CLÍNICA: {dados_clinica['código']}')
-        print(f'LOCALIZAÇÃO DA CLÍNICA: {dados_clinica['localização']}')
-        print(f'DESCRIÇÃO: {dados_clinica['descrição']}')
-        print(f'HORÁRIO: Das {dados_clinica['horário_abertura']} às {dados_clinica['horário_fechamento']}')
-        print('\n')
+        if dados['horario_abertura'] >= dados['horario_fechamento']:
+            raise ValueError('O horário de abertura precisa ser menor que o de fechamento')
+        return dados
+    
+    def mostra_clinicas(self, clinicas: list) -> None:
+        linhas = []
+        for c in clinicas: 
+            profissionais = ', '.join(c['profissionais']) or 'Nenhum profissional vinculado'
+            linhas += [f'Código: {c['codigo']}',
+                        f'Nome: {c['nome']}',
+                        f'Localização: {c['localizacao']}',
+                        f'Descricao: {c['descricao']}',
+                        f'Horário: {c['horario_abertura']} às {c['horario_fechamento']}',
+                        f'Profissionais: {profissionais}',
+                        '']
+        self.mostra_lista('Clínicas', linhas)
 
-        profissionais = [profissional.nome for profissional in dados_clinica['profissionais']]
-        if len(profissionais) == 0:
-            print('Nenhum profissional vinculado no momento')
-        else:
-            print(f'PROFISSIONAIS VINCULADOS: {profissionais}')
+    def seleciona_clinica(self, clinicas: list) -> str:
+        opcoes = {c['codigo']: f'{c['codigo']} - {c['nome']}' for c in clinicas}
+        return self.seleciona('Selecione a clínica', opcoes)
 
-    def pega_horarios(self) -> tuple:
-        horario_abertura = self.le_horario('Horário de Abertura (HH:MM): ')
-        horario_fechamento = self.le_horario('Horário de Fechamento (HH:MM): ')
-        return horario_abertura, horario_fechamento
+    def pega_cpf_profissional(self) -> str | None:
+        dados = self.formulario('Vincular Profissional', [('cpf', 'CPF do profissional:')], lambda valores: {'cpf': self.converte_CPF(valores['cpf'], 'CPF')})
+        if dados is None:
+            return None
+        return dados['cpf']
 
-    def seleciona_clinica(self) -> str:
-        codigo = self.le_texto('Código da clínica que deseja selecionar: ')
-        return codigo
-
-    def seleciona_profissional(self) -> str:
-        cpf = self.le_CPF('Digite o CPF do profissional que deseja vincular: ')
-        return cpf
-
+    def seleciona_profissional(self, profissionais: dict) -> str | None:
+        return self.seleciona('Selecione o profissional', profissionais)
     
 
         
