@@ -1,4 +1,4 @@
-from dao_abstrato import DAOAbstrato
+from dao.dao_abstrato import DAOAbstrato
 from entidade.relatorio import Relatorio
 
 class RelatorioDAO(DAOAbstrato):
