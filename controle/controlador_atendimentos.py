@@ -6,6 +6,7 @@ from exceptions.paciente_menor_de_idade_exception import PacienteMenorDeIdadeExc
 from exceptions.profissional_nao_vinculado_exception import ProfissionalNaoVinculadoException
 from limite.tela_atendimento import TelaAtendimento
 from entidade.atendimento import Atendimento
+from dao.dao_atendimento import AtendimentoDAO
 from exceptions.atendimento_repetido_exception import AtendimentoRepetidoException
 from exceptions.atendimento_inexistente_exception import AtendimentoInexistenteException
 from exceptions.paciente_inexistente_exception import PacienteInexistenteException
@@ -20,21 +21,62 @@ class ControladorAtendimentos:
 
     def __init__(self, controlador_sistema: ControladorSistema) -> None:
         self.__controlador_sistema = controlador_sistema
-        self.__atendimentos = []
+        self.__atendimento_dao = AtendimentoDAO()
         self.__tela_atendimento = TelaAtendimento()
         self.__continua = True
 
     @property
     def atendimentos(self) -> list:
-        return self.__atendimentos
+        return list(self.__atendimento_dao.get_all())
 
     def pega_atendimento_por_codigo(self, codigo: str) -> Atendimento | None:
-        for atendimento in self.__atendimentos:
-            if atendimento.codigo == codigo:
-                return atendimento
-        return None
+        return self.__atendimento_dao.get(codigo)
+
+    def salva_atendimento(self, atendimento: Atendimento) -> None:
+        """Regrava o atendimento no arquivo. Os controladores de procedimentos e de pagamentos
+        chamam este método depois de mudar algo dentro de um atendimento."""
+        self.__atendimento_dao.add(atendimento)
+
+    def seleciona_atendimento(self) -> Atendimento | None:
+        """Mostra os atendimentos para o usuário escolher um. Também é usado por procedimentos e pagamentos.
+        Devolve None se o usuário cancelar."""
+        atendimentos = self.atendimentos
+        if not atendimentos:
+            raise ValueError("Nenhum atendimento cadastrado.")
+        codigo = self.__tela_atendimento.seleciona_atendimento(
+            [self.__dados_atendimento(atendimento) for atendimento in atendimentos])
+        if codigo is None:
+            return None
+        atendimento = self.pega_atendimento_por_codigo(codigo)
+        if atendimento is None:
+            raise AtendimentoInexistenteException(codigo)
+        return atendimento
 
     # ---------- métodos auxiliares (privados), usados no incluir e no alterar
+
+    def __dados_atendimento(self, atendimento: Atendimento) -> dict:
+        if atendimento.acompanhante is not None:
+            acompanhante = atendimento.acompanhante.nome
+        else:
+            acompanhante = "Nenhum"
+        return {"codigo": atendimento.codigo,
+                "paciente": atendimento.paciente.nome,
+                "cpf_paciente": atendimento.paciente.cpf,
+                "acompanhante": acompanhante,
+                "profissional": atendimento.profissional.nome,
+                "cpf_profissional": atendimento.profissional.cpf,
+                "clinica": atendimento.clinica.nome,
+                "codigo_clinica": atendimento.clinica.codigo,
+                "tipo_atendimento": atendimento.tipo_atendimento.nome,
+                "codigo_tipo_atendimento": atendimento.tipo_atendimento.codigo,
+                "data": atendimento.data,
+                "horario_inicio": atendimento.horario_inicio,
+                "horario_fim": atendimento.horario_fim,
+                "valor": atendimento.valor,
+                "valor_procedimentos": atendimento.valor_procedimentos(),
+                "valor_total": atendimento.valor_total(),
+                "valor_pago": atendimento.valor_pago(),
+                "valor_restante": atendimento.valor_restante()}
 
     def __busca_cadastros(self, dados: dict) -> tuple:
         sistema = self.__controlador_sistema
@@ -73,25 +115,33 @@ class ControladorAtendimentos:
         if not self.__tela_atendimento.pergunta_acompanhante(paciente.nome):
             raise PacienteMenorDeIdadeException(paciente.nome)
         dados = self.__tela_atendimento.pega_dados_acompanhante()
+        if dados is None:
+            raise PacienteMenorDeIdadeException(paciente.nome)
         atendimento.incluir_acompanhante(dados["nome"], dados["celular"],
                                          dados["cpf"], dados["data_nascimento"])
 
     def __verifica_conflito_de_horario(self, novo: Atendimento) -> None:
-        for existente in self.__atendimentos:
+        # Compara pelo CPF, e não com "is": depois de reabrir o programa, o paciente e o profissional
+        # de um atendimento gravado são cópias lidas do arquivo, e não os mesmos objetos dos cadastros.
+        for existente in self.atendimentos:
             if existente.codigo == novo.codigo or existente.data != novo.data:
                 continue
             se_sobrepoem = novo.horario_inicio < existente.horario_fim and existente.horario_inicio < novo.horario_fim
             if not se_sobrepoem:
                 continue
-            if existente.profissional is novo.profissional:
+            if existente.profissional.cpf == novo.profissional.cpf:
                 raise ValueError(f"O profissional {novo.profissional.nome} já tem o atendimento "
                                  f"{existente.codigo} nesse horário.")
-            if existente.paciente is novo.paciente:
+            if existente.paciente.cpf == novo.paciente.cpf:
                 raise ValueError(f"O paciente {novo.paciente.nome} já tem o atendimento "
                                  f"{existente.codigo} nesse horário.")
 
+    # ---------- CRUD
+
     def incluir_atendimento(self) -> None:
         dados = self.__tela_atendimento.pega_dados_atendimento()
+        if dados is None:
+            return
         try:
             if self.pega_atendimento_por_codigo(dados["codigo"]) is not None:
                 raise AtendimentoRepetidoException(dados["codigo"])
@@ -104,9 +154,8 @@ class ControladorAtendimentos:
             self.__verifica_conflito_de_horario(atendimento)
             self.__verifica_acompanhante(atendimento)
 
-            self.__atendimentos.append(atendimento)
+            self.__atendimento_dao.add(atendimento)
             self.__tela_atendimento.mostra_mensagem("Atendimento incluído com sucesso.")
-
 
         except (AtendimentoRepetidoException, PacienteInexistenteException,
                 ProfissionalInexistenteException, ClinicaInexistenteException,
@@ -116,17 +165,14 @@ class ControladorAtendimentos:
             self.__tela_atendimento.mostra_mensagem(e)
 
     def alterar_atendimento(self) -> None:
-        if not self.__atendimentos:
-            self.__tela_atendimento.mostra_mensagem("Nenhum atendimento cadastrado.")
-            return
-        self.lista_atendimentos()
-        codigo = self.__tela_atendimento.seleciona_atendimento()
         try:
-            atendimento = self.pega_atendimento_por_codigo(codigo)
+            atendimento = self.seleciona_atendimento()
             if atendimento is None:
-                raise AtendimentoInexistenteException(codigo)
+                return
 
-            dados = self.__tela_atendimento.pega_dados_atendimento()
+            dados = self.__tela_atendimento.pega_dados_atendimento(self.__dados_atendimento(atendimento))
+            if dados is None:
+                return
             paciente, profissional, clinica, tipo_atendimento = self.__busca_cadastros(dados)
 
             if dados["valor"] + atendimento.valor_procedimentos() < atendimento.valor_pago():
@@ -151,6 +197,7 @@ class ControladorAtendimentos:
                 acompanhante = provisorio.acompanhante
                 atendimento.incluir_acompanhante(acompanhante.nome, acompanhante.celular,
                                                  acompanhante.cpf, acompanhante.data_nascimento)
+            self.__atendimento_dao.add(atendimento)
             self.__tela_atendimento.mostra_mensagem("Atendimento alterado com sucesso.")
 
         except (AtendimentoInexistenteException, PacienteInexistenteException,
@@ -162,43 +209,23 @@ class ControladorAtendimentos:
             self.__tela_atendimento.mostra_mensagem(e)
 
     def lista_atendimentos(self) -> None:
-        if not self.__atendimentos:
+        atendimentos = self.atendimentos
+        if not atendimentos:
             self.__tela_atendimento.mostra_mensagem("Nenhum atendimento cadastrado.")
             return
-        for atendimento in self.__atendimentos:
-            if atendimento.acompanhante is not None:
-                acompanhante = atendimento.acompanhante.nome
-            else:
-                acompanhante = "Nenhum"
-            self.__tela_atendimento.mostra_atendimento({
-                "codigo": atendimento.codigo,
-                "paciente": atendimento.paciente.nome,
-                "acompanhante": acompanhante,
-                "profissional": atendimento.profissional.nome,
-                "clinica": atendimento.clinica.nome,
-                "tipo_atendimento": atendimento.tipo_atendimento.nome,
-                "data": atendimento.data,
-                "horario_inicio": atendimento.horario_inicio,
-                "horario_fim": atendimento.horario_fim,
-                "valor": atendimento.valor,
-                "valor_procedimentos": atendimento.valor_procedimentos(),
-                "valor_total": atendimento.valor_total(),
-                "valor_pago": atendimento.valor_pago(),
-                "valor_restante": atendimento.valor_restante()})
+        self.__tela_atendimento.mostra_atendimentos(
+            [self.__dados_atendimento(atendimento) for atendimento in atendimentos])
 
     def excluir_atendimento(self) -> None:
-        if not self.__atendimentos:
-            self.__tela_atendimento.mostra_mensagem("Nenhum atendimento cadastrado.")
-            return
-        self.lista_atendimentos()
-        codigo = self.__tela_atendimento.seleciona_atendimento()
         try:
-            atendimento = self.pega_atendimento_por_codigo(codigo)
+            atendimento = self.seleciona_atendimento()
             if atendimento is None:
-                raise AtendimentoInexistenteException(codigo)
-            self.__atendimentos.remove(atendimento)
+                return
+            if not self.__tela_atendimento.confirma_exclusao(atendimento.codigo):
+                return
+            self.__atendimento_dao.remove(atendimento.codigo)
             self.__tela_atendimento.mostra_mensagem("Atendimento excluído.")
-        except AtendimentoInexistenteException as e:
+        except (AtendimentoInexistenteException, ValueError) as e:
             self.__tela_atendimento.mostra_mensagem(e)
 
     def retornar(self) -> None:
