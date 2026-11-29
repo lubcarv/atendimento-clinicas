@@ -54,7 +54,7 @@ class ControladorClinicas:
                     raise ValueError('O horário de abertura precisa ser menor que o horário de fechamento')
 
                 if novo_codigo != codigo_clinica and self.pega_clinica_por_codigo(novo_codigo) is not None:
-                    raise ValueError(f'Já existe uma clínica  com o código {novo_codigo}')
+                    raise ValueError(f'Já existe uma clínica com o código {novo_codigo}')
 
                 clinica.nome = novos_dados_clinica['nome']
                 clinica.codigo = novos_dados_clinica['código']

@@ -1,9 +1,6 @@
-from __future__ import annotations
-from typing import TYPE_CHECKING
 from dao.dao_abstrato import DAOAbstrato
+from entidade.profissional import Profissional
 
-if TYPE_CHECKING:
-    from entidade.profissional import Profissional
 
 class ProfissionalDAO(DAOAbstrato):
     def __init__(self):
