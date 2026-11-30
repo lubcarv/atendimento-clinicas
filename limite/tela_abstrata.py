@@ -28,9 +28,10 @@ class TelaAbstrata(ABC):
     def menu(self, titulo: str, opcoes: dict) -> int:
         """Menu com um botão por opção. opcoes: {número: texto}.
         Fechar no X conta como 0 (retornar)."""
+        largura = max(28, max(len(texto) for texto in opcoes.values()) + 4)   # cabe o texto mais longo
         layout = [[sg.Text(titulo, font=('Helvetica', 15))]]
         for numero, texto in opcoes.items():
-            layout.append([sg.Button(texto, key=numero, size=(28, 1))])
+            layout.append([sg.Button(texto, key=numero, size=(largura, 1))])
         botao, _ = self.abre_janela(titulo, layout)
         if botao is None:
             return 0
