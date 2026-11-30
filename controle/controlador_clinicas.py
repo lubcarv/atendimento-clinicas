@@ -149,7 +149,15 @@ class ControladorClinicas:
             clinica.excluir_profissional(profissional)
             self.__clinica_dao.add(clinica)
             self.__tela_clinica.mostra_mensagem('Profissional desvinculado com sucesso!')
-    
+
+    def desvincular_profissional_de_todas(self, cpf: str) -> None:
+        for clinica in list(self.__clinica_dao.get_all()):
+            if clinica.desvincular_profissional_por_cpf(cpf):
+                self.__clinica_dao.add(clinica)    
+
+    @property
+    def controlador_clinica(self):
+        return self.__controlador_clinica
 
     def retornar(self) -> None:
         self.__controlador_sistema.abre_tela()
@@ -161,4 +169,3 @@ class ControladorClinicas:
         while continua:
             lista_opcoes[self.__tela_clinica.tela_opcoes()]()
     
-            

@@ -118,4 +118,9 @@ class Clinica:
             return True
         return False
 
+    def desvincular_profissional_por_cpf(self, cpf: str) -> bool:
+        antes = len(self.__profissionais)
+        self.__profissionais = [p for p in self.__profissionais if p.cpf != cpf]
+        return len(self.__profissionais) < antes
+
 
