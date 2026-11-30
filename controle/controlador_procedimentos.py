@@ -52,6 +52,11 @@ class ControladorProcedimentos:
             raise ProcedimentoInexistenteException(codigo)
         return procedimento
 
+    def __opcoes_de_busca(self) -> dict:
+        """CPFs e nomes dos profissionais, para o botão Buscar do formulário de procedimento."""
+        profissionais = self.__controlador_sistema.controlador_profissionais().pega_profissionais()
+        return {'cpf_profissional': {p.cpf: p.nome for p in profissionais}}
+
     def __busca_profissional(self, cpf: str):
         profissional = self.__controlador_sistema.controlador_profissionais().pega_profissional_por_cpf(cpf)
         if profissional is None:
@@ -65,7 +70,7 @@ class ControladorProcedimentos:
             atendimento = self.__seleciona_atendimento()
             if atendimento is None:
                 return
-            dados = self.__tela_procedimento.pega_dados_procedimento()
+            dados = self.__tela_procedimento.pega_dados_procedimento(buscas=self.__opcoes_de_busca())
             if dados is None:
                 return
             if self.pega_procedimento_por_codigo(atendimento, dados["codigo"]) is not None:
@@ -105,7 +110,7 @@ class ControladorProcedimentos:
                 "codigo": procedimento.codigo,
                 "descricao": procedimento.descricao,
                 "custo": procedimento.custo,
-                "cpf_profissional": procedimento.profissional.cpf})
+                "cpf_profissional": procedimento.profissional.cpf}, self.__opcoes_de_busca())
             if dados is None:
                 return
             profissional = self.__busca_profissional(dados["cpf_profissional"])

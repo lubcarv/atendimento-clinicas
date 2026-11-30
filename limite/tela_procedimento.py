@@ -7,21 +7,22 @@ class TelaProcedimento(TelaAbstrata):
     def tela_opcoes(self) -> int:
         return self.menu('Procedimentos', {1: 'Incluir', 2: 'Alterar', 3: 'Listar', 4: 'Excluir', 0: 'Retornar'})
 
-    def pega_dados_procedimento(self, atuais: dict = None) -> dict | None:
+    def pega_dados_procedimento(self, atuais: dict = None, buscas: dict = None) -> dict | None:
         """Sem atuais: inclusão, pede também o código.
-        Com atuais: alteração, com os dados de agora já preenchidos (o código não muda)."""
+        Com atuais: alteração, com os dados de agora já preenchidos (o código não muda).
+        buscas: cadastros que o botão Buscar lista ao lado do campo ({chave: {código: nome}})."""
         campos = [('descricao', 'Descrição'),
                   ('custo', 'Custo (R$)'),
                   ('cpf_profissional', 'CPF do profissional')]
         if atuais is None:
             campos.insert(0, ('codigo', 'Código do procedimento'))
-            return self.formulario('Incluir procedimento', campos, self.__converte_procedimento)
+            return self.formulario('Incluir procedimento', campos, self.__converte_procedimento, buscas=buscas)
 
         iniciais = {'descricao': atuais['descricao'],
                     'custo': f"{atuais['custo']:.2f}",
                     'cpf_profissional': atuais['cpf_profissional']}
         return self.formulario(f"Alterar procedimento {atuais['codigo']}", campos,
-                               self.__converte_procedimento, iniciais)
+                               self.__converte_procedimento, iniciais, buscas)
 
     def __converte_procedimento(self, valores: dict) -> dict:
         dados = {'descricao': self.converte_texto(valores['descricao'], 'Descrição'),

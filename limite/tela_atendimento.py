@@ -7,9 +7,10 @@ class TelaAtendimento(TelaAbstrata):
     def tela_opcoes(self) -> int:
         return self.menu('Atendimentos', {1: 'Incluir', 2: 'Alterar', 3: 'Listar', 4: 'Excluir', 0: 'Retornar'})
 
-    def pega_dados_atendimento(self, atuais: dict = None) -> dict | None:
+    def pega_dados_atendimento(self, atuais: dict = None, buscas: dict = None) -> dict | None:
         """Sem atuais: inclusão, pede também o código.
-        Com atuais: alteração, com os dados de agora já preenchidos (o código não muda)."""
+        Com atuais: alteração, com os dados de agora já preenchidos (o código não muda).
+        buscas: cadastros que o botão Buscar lista ao lado de cada campo ({chave: {código: nome}})."""
         campos = [('cpf_paciente', 'CPF do paciente'),
                   ('cpf_profissional', 'CPF do profissional'),
                   ('codigo_clinica', 'Código da clínica'),
@@ -20,7 +21,7 @@ class TelaAtendimento(TelaAbstrata):
                   ('valor', 'Valor do atendimento (R$)')]
         if atuais is None:
             campos.insert(0, ('codigo', 'Código do atendimento'))
-            return self.formulario('Incluir atendimento', campos, self.__converte_atendimento)
+            return self.formulario('Incluir atendimento', campos, self.__converte_atendimento, buscas=buscas)
 
         iniciais = {'cpf_paciente': atuais['cpf_paciente'],
                     'cpf_profissional': atuais['cpf_profissional'],
@@ -31,7 +32,7 @@ class TelaAtendimento(TelaAbstrata):
                     'horario_fim': atuais['horario_fim'].strftime('%H:%M'),
                     'valor': f"{atuais['valor']:.2f}"}
         return self.formulario(f"Alterar atendimento {atuais['codigo']}", campos,
-                               self.__converte_atendimento, iniciais)
+                               self.__converte_atendimento, iniciais, buscas)
 
     def __converte_atendimento(self, valores: dict) -> dict:
         dados = {'cpf_paciente': self.converte_CPF(valores['cpf_paciente'], 'CPF do paciente'),

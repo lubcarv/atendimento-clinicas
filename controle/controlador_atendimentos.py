@@ -78,6 +78,15 @@ class ControladorAtendimentos:
                 "valor_pago": atendimento.valor_pago(),
                 "valor_restante": atendimento.valor_restante()}
 
+    def __opcoes_de_busca(self) -> dict:
+        """Códigos e nomes já cadastrados, para o botão Buscar do formulário de atendimento."""
+        sistema = self.__controlador_sistema
+        return {'cpf_paciente': {p.cpf: p.nome for p in sistema.controlador_pacientes().pega_pacientes()},
+                'cpf_profissional': {p.cpf: p.nome for p in sistema.controlador_profissionais().pega_profissionais()},
+                'codigo_clinica': {c.codigo: c.nome for c in sistema.controlador_clinica().pega_clinicas()},
+                'codigo_tipo_atendimento': {t.codigo: t.nome for t in
+                                            sistema.controlador_tipos_atendimento().pega_tipos_atendimento()}}
+
     def __busca_cadastros(self, dados: dict) -> tuple:
         sistema = self.__controlador_sistema
 
@@ -139,7 +148,7 @@ class ControladorAtendimentos:
     # ---------- CRUD
 
     def incluir_atendimento(self) -> None:
-        dados = self.__tela_atendimento.pega_dados_atendimento()
+        dados = self.__tela_atendimento.pega_dados_atendimento(buscas=self.__opcoes_de_busca())
         if dados is None:
             return
         try:
@@ -170,7 +179,8 @@ class ControladorAtendimentos:
             if atendimento is None:
                 return
 
-            dados = self.__tela_atendimento.pega_dados_atendimento(self.__dados_atendimento(atendimento))
+            dados = self.__tela_atendimento.pega_dados_atendimento(self.__dados_atendimento(atendimento),
+                                                                  self.__opcoes_de_busca())
             if dados is None:
                 return
             paciente, profissional, clinica, tipo_atendimento = self.__busca_cadastros(dados)
