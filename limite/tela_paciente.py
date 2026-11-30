@@ -23,6 +23,9 @@ class TelaPaciente(TelaAbstrata):
                 'cpf': cpf,
                 'data_nascimento': data_nascimento}
 
+    def __resumo(self, dados: dict) -> str:
+        return f'CPF: {dados['cpf']} | Nome: {dados['nome']} | Celular: {dados['celular']}'
+
     def mostra_pacientes(self, pacientes: list) -> None:
         linhas = []
         for p in pacientes:
@@ -34,7 +37,7 @@ class TelaPaciente(TelaAbstrata):
         self.mostra_lista('Pacientes', linhas)
 
     def seleciona_paciente(self, pacientes: list) -> str:
-        opcoes = {p['cpf']: f"{p['nome']} - CPF {p['cpf']}" for p in pacientes}
+        opcoes = {dados['cpf']: self.__resumo(dados) for dados in pacientes}
         return self.seleciona('Selecione o paciente', opcoes)
 
 

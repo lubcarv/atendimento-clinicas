@@ -1,15 +1,15 @@
 from datetime import datetime
 
 class Relatorio:
-    def __init__(self, titulo: str, linhas: list[str]) -> None:
-        self.__id = datetime.now().strftime('%Y%m%d%H%M%S%f')
+    def __init__(self, tipo: str, titulo: str, linhas: list[str]) -> None:
+        self.__tipo = tipo
         self.__titulo = titulo
         self.__data_geracao = datetime.now().strftime('%d/%m/%Y %H:%M')
         self.__linhas = linhas
 
     @property
-    def id(self) -> str:
-        return self.__id
+    def tipo(self) -> str:
+        return self.__tipo
 
     @property
     def titulo(self) -> str:

@@ -17,13 +17,17 @@ class ControladorRelatorios:
         self.__controlador_atendimentos = controlador_atendimentos
         self.__relatorio_dao = RelatorioDAO()
 
-    def __salvar_e_mostrar(self, titulo: str, linhas: list) -> None:
-        self.__relatorio_dao.add(Relatorio(titulo, linhas))
+    def __salvar_e_mostrar(self, tipo: str, titulo: str, linhas: list) -> None:
+        self.__relatorio_dao.add(Relatorio(tipo, titulo, linhas))
         self.__tela_relatorio.mostra_relatorio(titulo, linhas)
 
     def clinica_com_mais_atendimentos(self) -> None:
-        titulo, qtd_linhas = self.__tela_relatorio.pega_dados_relatorio()
+        dados = self.__tela_relatorio.pega_dados_relatorio()
+        if dados is None:
+            return
+        titulo, qtd_linhas = dados
         atendimentos = self.__controlador_atendimentos.atendimentos
+        nomes = {a.clinica.codigo: a.clinica.nome for a in atendimentos}
         ranking = Counter(a.clinica for a in atendimentos).most_common(qtd_linhas)
 
         if not ranking:
@@ -34,10 +38,13 @@ class ControladorRelatorios:
             f'{pos}º {clinica.nome}: {qtd} atendimentos'
             for pos, (clinica, qtd) in enumerate(ranking, start=1)
         ]
-        self.__salvar_e_mostrar(titulo, linhas)
+        self.__salvar_e_mostrar('clinicas', titulo, linhas)
 
     def atendimentos_mais_caros_e_mais_baratos(self) -> None:
-        titulo, qtd_linhas = self.__tela_relatorio.pega_dados_relatorio()
+        dados = self.__tela_relatorio.pega_dados_relatorio()
+        if dados is None:
+            return
+        titulo, qtd_linhas = dados
 
         ordenados = sorted(
             self.__controlador_atendimentos.atendimentos,
@@ -60,10 +67,13 @@ class ControladorRelatorios:
         for pos, a in enumerate(reversed(ordenados[-qtd_linhas:]), start=1):
             linhas.append(f'{pos}º {formatar(a)}')
 
-        self.__salvar_e_mostrar(titulo, linhas)
+        self.__salvar_e_mostrar('atendimentos', titulo, linhas)
 
     def procedimentos_mais_realizados(self) -> None:
-        titulo, qtd_linhas = self.__tela_relatorio.pega_dados_relatorio()
+        dados = self.__tela_relatorio.pega_dados_relatorio()
+        if dados is None:
+            return
+        titulo, qtd_linhas = dados
         atendimentos = self.__controlador_atendimentos.atendimentos
         ranking = Counter(p for a in atendimentos for p in a.procedimentos).most_common(qtd_linhas)
 
@@ -75,10 +85,13 @@ class ControladorRelatorios:
             f'{pos}º {proc.descricao}: {qtd} vezes'
             for pos, (proc, qtd) in enumerate(ranking, start=1)
         ]
-        self.__salvar_e_mostrar(titulo, linhas)
+        self.__salvar_e_mostrar('procedimentos_realizados', titulo, linhas)
 
     def procedimentos_mais_caros_e_mais_baratos(self) -> None:
-        titulo, qtd_linhas = self.__tela_relatorio.pega_dados_relatorio()
+        dados = self.__tela_relatorio.pega_dados_relatorio()
+        if dados is None:
+            return
+        titulo, qtd_linhas = dados
 
         procedimentos = list({
             p for a in self.__controlador_atendimentos.atendimentos
@@ -102,7 +115,7 @@ class ControladorRelatorios:
         for pos, p in enumerate(reversed(ordenados[-qtd_linhas:]), start=1):
             linhas.append(f'{pos}º {p.descricao} - R$ {p.custo:.2f}')
         
-        self.__salvar_e_mostrar(titulo, linhas)
+        self.__salvar_e_mostrar('procedimentos_custo', titulo, linhas)
 
     def listar_relatorios(self) -> None:
         relatorios = list(self.__relatorio_dao.get_all())
@@ -111,8 +124,17 @@ class ControladorRelatorios:
             self.__tela_relatorio.mostra_mensagem('Nenhum relatório salvo.')
             return
 
-        for relatorio in relatorios:
-            self.__tela_relatorio.mostra_relatorio(relatorio.titulo, relatorio.linhas)
+        dados = [{'tipo': r.tipo,
+                  'titulo': r.titulo,
+                  'data_geracao': r.data_geracao,
+                  'qtd_linhas': len(r.linhas)}
+                  for r in relatorios]
+        tipo = self.__tela_relatorio.seleciona_relatorio(dados)
+        if tipo is None:
+            return
+
+        relatorio = self.__relatorio_dao.get(tipo)
+        self.__tela_relatorio.mostra_relatorio(relatorio.titulo, relatorio.linhas)
 
     def retornar(self) -> None:
         self.__controlador_sistema.abre_tela()

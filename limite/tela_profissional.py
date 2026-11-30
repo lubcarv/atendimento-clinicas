@@ -28,6 +28,9 @@ class TelaProfissional(TelaAbstrata):
                 'especialidade': especialidade,
                 'registro_profissional': registro_profissional}
 
+    def __resumo(self, dados: dict) -> str:
+        return f'CPF: {dados['cpf']} | Nome: {dados['nome']} | Celular: {dados['celular']}'
+
     def mostra_profissional(self, profissionais: list) -> None:
         linhas = []
         for p in profissionais:
@@ -41,7 +44,7 @@ class TelaProfissional(TelaAbstrata):
         self.mostra_lista('Profissionais', linhas)
 
     def seleciona_profissional(self, profissionais: list) -> str:
-        opcoes = {p['cpf']: f'{p['nome']} - CPF {p['cpf']}' for p in profissionais}
+        opcoes = {dados['cpf']: self.__resumo(dados) for dados in profissionais}
         return self.seleciona('Selecione o profissional', opcoes)
 
 

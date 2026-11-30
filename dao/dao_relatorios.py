@@ -7,7 +7,7 @@ class RelatorioDAO(DAOAbstrato):
 
     def add(self, relatorio: Relatorio) -> None:
         if isinstance(relatorio, Relatorio):
-            super().add(relatorio.id, relatorio)
+            super().add(relatorio.tipo, relatorio)
 
     def get(self, key: str) -> Relatorio | None:
         if isinstance(key, str):

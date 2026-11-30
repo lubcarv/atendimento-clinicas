@@ -26,6 +26,9 @@ class TelaClinica(TelaAbstrata):
         if dados['horario_abertura'] >= dados['horario_fechamento']:
             raise ValueError('O horário de abertura precisa ser menor que o de fechamento')
         return dados
+
+    def __resumo(self, dados: dict) -> str:
+        return f'Código: {dados['codigo']} | Nome: {dados['nome']} | Localização: {dados['localizacao']}'
     
     def mostra_clinicas(self, clinicas: list) -> None:
         linhas = []
@@ -41,7 +44,7 @@ class TelaClinica(TelaAbstrata):
         self.mostra_lista('Clínicas', linhas)
 
     def seleciona_clinica(self, clinicas: list) -> str:
-        opcoes = {c['codigo']: f'{c['codigo']} - {c['nome']}' for c in clinicas}
+        opcoes = {dados['codigo']: self.__resumo(dados) for dados in clinicas}
         return self.seleciona('Selecione a clínica', opcoes)
 
     def pega_cpf_profissional(self) -> str | None:
