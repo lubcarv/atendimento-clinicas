@@ -9,6 +9,8 @@ from controle.controlador_procedimentos import ControladorProcedimentos
 from controle.controlador_relatorios import ControladorRelatorios
 
 class ControladorSistema:
+    __instance = None
+
     def __init__(self):
         self.__controlador_pacientes = ControladorPacientes(self)
         self.__controlador_profissionais = ControladorProfissionais(self)
@@ -19,6 +21,11 @@ class ControladorSistema:
         self.__controlador_pagamentos = ControladorPagamentos(self)
         self.__controlador_relatorios = ControladorRelatorios(self, self.__controlador_atendimentos)
         self.__tela_sistema = TelaSistema()
+
+    def __new__(cls):
+        if ControladorSistema.__instance is None:
+            ControladorSistema.__instance = object.__new__(cls)
+        return ControladorSistema.__instance
 
     def controlador_pacientes(self) -> ControladorPacientes:
         return self.__controlador_pacientes

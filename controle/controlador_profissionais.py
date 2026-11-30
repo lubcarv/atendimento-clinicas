@@ -18,85 +18,98 @@ class ControladorProfissionais:
     def pega_profissional_por_cpf(self, cpf: str) -> Profissional | None:
         return self.__profissional_dao.get(cpf)
 
+    def __dados_do_profissional(self, profissional: Profissional) -> dict:
+        return {'nome': profissional.nome,
+                'celular': profissional.celular,
+                'cpf': profissional.cpf,
+                'data_nascimento': profissional.data_nascimento.strftime('%d/%m/%Y'),
+                'especialidade': profissional.especialidade,
+                'registro_profissional': profissional.registro_profissional}
+
+    def __seleciona_profissional(self) -> Profissional | None:
+        profissionais = list(self.__profissional_dao.get_all())
+        if not profissionais:
+            self.__tela_profissional.mostra_mensagem('Nenhum profissional cadastrado.')
+            return
+
+        lista = [self.__dados_do_profissional(p) for p in profissionais]
+        cpf = self.__tela_profissional.seleciona_profissional(lista)
+        if cpf is None:
+            return
+
+        try:
+            profissional = self.pega_profissional_por_cpf(cpf)
+            if profissional is None:
+                raise ProfissionalInexistenteException(cpf)
+            return profissional
+        except ProfissionalInexistenteException as e:
+            self.__tela_profissional.mostra_mensagem(e)
+            return 
+
     def incluir_profissional(self) -> None:
         dados_profissional = self.__tela_profissional.pega_dados_profissional()
-        cpf = dados_profissional['cpf']
-        profissional = self.pega_profissional_por_cpf(cpf)
+        if dados_profissional is None:
+            return
         try:
-            if profissional == None:
-                profissional = Profissional(dados_profissional['nome'], dados_profissional['celular'],
-                                            dados_profissional['cpf'], dados_profissional['data_nascimento'],
-                                            dados_profissional['especialidade'], dados_profissional['registro_profissional'])
-                self.__profissional_dao.add(profissional)
-                self.__tela_profissional.mostra_mensagem('Profissional incluído com sucesso!')
-            else:
-                raise ProfissionalRepetidoException(cpf)
-
+            if self.pega_profissional_por_cpf(dados_profissional['cpf']) is not None:
+                raise ProfissionalRepetidoException(dados_profissional['cpf'])
+            profissional = Profissional(dados_profissional['nome'], dados_profissional['celular'], dados_profissional['cpf'], dados_profissional['data_nascimento'], dados_profissional['especialidade'], dados_profissional['registro_profissional'])
+            self.__profissional_dao.add(profissional)
+            self.__tela_profissional.mostra_mensagem('Profissional incluído com sucesso!')
         except ProfissionalRepetidoException as e:
             self.__tela_profissional.mostra_mensagem(e)
 
     def alterar_profissional(self) -> None:
-        self.lista_profissionais()
-        cpf_profissional = self.__tela_profissional.seleciona_profissional()
-        profissional = self.pega_profissional_por_cpf(cpf_profissional)
+        profissional = self.__seleciona_profissional()
+        if profissional is None:
+            return
+   
+        cpf_antigo = profissional.cpf
+        dados = self.__tela_profissional.pega_dados_profissional(self.__dados_do_profissional(profissional))
+        if dados is None:
+            return
 
+        novo_cpf = dados['cpf']
         try:
-            if profissional is not None:
-                novos_dados_profissional = self.__tela_profissional.pega_dados_profissional()
-                novo_cpf = novos_dados_profissional['cpf']
+            if novo_cpf != cpf_antigo and self.pega_profissional_por_cpf(novo_cpf) is not None:
+                raise ProfissionalRepetidoException(novo_cpf)
 
-                if novo_cpf != cpf_profissional and self.pega_profissional_por_cpf(novo_cpf) is not None:
-                    raise ValueError(f'Já existe um profissioanl com o CPF {novo_cpf}')
+            profissional.nome = dados['nome']
+            profissional.celular = dados['celular']
+            profissional.cpf = dados['cpf']
+            profissional.data_nascimento = dados['data_nascimento']
+            profissional.especialidade = dados['especialidade']
+            profissional.registro_profissional = dados['registro_profissional']
+            
+            if novo_cpf != cpf_antigo:
+                self.__profissional_dao.remove(cpf_antigo)
 
-                profissional.nome = novos_dados_profissional['nome']
-                profissional.celular = novos_dados_profissional['celular']
-                profissional.cpf = novos_dados_profissional['cpf']
-                profissional.data_nascimento = novos_dados_profissional['data_nascimento']
-                profissional.especialidade = novos_dados_profissional['especialidade']
-                profissional.registro_profissional = novos_dados_profissional['registro_profissional']
-
-                if novo_cpf != cpf_profissional:
-                    self.__profissional_dao.remove(cpf_profissional)
-
-                self.__profissional_dao.add(profissional)
-                self.__tela_profissional.mostra_mensagem('Profissional alterado com sucesso!')
-                self.lista_profissionais()
-            else:
-                raise ProfissionalInexistenteException(cpf_profissional)
-
-        except ProfissionalInexistenteException as e:
+            self.__profissional_dao.add(profissional)
+            self.__tela_profissional.mostra_mensagem('Profissional alterado com sucesso!')
+        except ProfissionalRepetidoException as e:
             self.__tela_profissional.mostra_mensagem(e)
 
     def lista_profissionais(self) -> None:
-        profissionais = self.__profissional_dao.get_all()
+        profissionais = list(self.__profissional_dao.get_all())
         if not profissionais:
             self.__tela_profissional.mostra_mensagem('Nenhum profissional cadastrado')
             return
-        for profissional in profissionais:
-            self.__tela_profissional.mostra_profissional({'nome': profissional.nome, 'celular': profissional.celular,
-                                                          'cpf': profissional.cpf, 'data_nascimento': profissional.data_nascimento,
-                                                          'especialidade': profissional.especialidade, 'registro_profissional': profissional.registro_profissional})
+        
+        self.__tela_profissional.mostra_profissional(self.__dados_do_profissional(p) for p in profissionais)
 
     def excluir_profissional(self) -> None:
-        self.lista_profissionais()
-        cpf_profissional = self.__tela_profissional.seleciona_profissional()
-        profissional = self.pega_profissional_por_cpf(cpf_profissional)
+        profissional = self.__seleciona_profissional()
+        if profissional is None:
+            return
 
-        try:
-            if profissional is not None:
-                self.__profissional_dao.remove(profissional)
-                self.__tela_profissional.mostra_mensagem('Profissional excluído com sucesso!')
-                self.lista_profissionais()
-            else:
-                raise ProfissionalInexistenteException(cpf_profissional)
+        if self.__tela_profissional.confirma(f'Excluir o profissional {profissional.nome} com CPF {profissional.cpf}?\n'
+                                             f'Ele também será desvinculado das clínicas.'):
+            self.__controlador_sistema.controlador_clinica().desvincular_profissional_de_todas(profissional.cpf)
+            self.__profissional_dao.remove(profissional.cpf)
+            self.__tela_profissional.mostra_mensagem('Profissional removido com sucesso!')
 
-        except ProfissionalInexistenteException as e:
-            self.__tela_profissional.mostra_mensagem(e)
-
-    def seleciona_profissional(self) -> Profissional | None:
-        self.lista_profissionais()
-        identificador = self.__tela_profissional.seleciona_profissional()   # o método que a tela dele já tem
-        return self.pega_profissional_por_cpf(identificador)
+    def pega_profissionais(self) -> list:
+        return list(self.__profissional_dao.get_all())
 
     def retornar(self) -> None:
         self.__controlador_sistema.abre_tela()

@@ -1,9 +1,5 @@
-from __future__ import annotations
-from typing import TYPE_CHECKING
 from dao.dao_abstrato import DAOAbstrato
-
-if TYPE_CHECKING:
-    from entidade.tipo_atendimento import TipoAtendimento
+from entidade.tipo_atendimento import TipoAtendimento
 
 class TipoAtendimentoDAO(DAOAbstrato):
     def __init__(self):

@@ -2,40 +2,50 @@ from limite.tela_abstrata import TelaAbstrata
 
 class TelaProfissional(TelaAbstrata):
     def tela_opcoes(self) -> int:
-        print('\n====== SISTEMA DE PROFISSIONAIS ======')
-        print('1. Incluir Profissional')
-        print('2. Alterar Profissional')
-        print('3. Listar Profissionais')
-        print('4. Excluir Profissional')
-        print('0. Retornar')
-        return self.le_num_inteiro('Escolha a opção: ', [0, 1, 2, 3, 4])
+        return self.menu('Profissionais', {1: 'Incluir', 2: 'Alterar', 3: 'Listar', 4: 'Excluir', 0: 'Retornar'})
 
-    def pega_dados_profissional(self) -> dict:
-        print('\n======= DADOS DO PROFISSIONAL ======')
-        nome = self.le_texto('NOME DO PROFISSIONAL: ')
-        celular = self.le_texto('CELULAR DO PROFISSIONAL: ')
-        cpf = self.le_CPF('CPF DO PROFISSIONAL: ')
-        data_nascimento = self.le_data('DATA DE NASCIMENTO DO PROFISSIONAL: ')
-        especialidade = self.le_texto('ESPECIALIDADE DO PROFISSIONAL: ')
-        registro_profissional = self.le_texto('REGISTRO PROFISSIONAL: ')
+    def pega_dados_profissional(self, iniciais: dict = None) -> dict:
+        campos = [('nome', 'Nome:'),
+                          ('celular', 'Celular:'),
+                          ('cpf', 'CPF:'),
+                          ('data_nascimento','Data de Nascimento (dd/mm/aaaa):'),
+                          ('especialidade', 'Especialidade:'),
+                          ('registro_profissional', 'Registro Profissional:')]
+        return self.formulario('Dados do Profissional', campos, self.__converte_profissional, iniciais)
 
-        return {'nome': nome, 'celular': celular, 'cpf': cpf, 'data_nascimento': data_nascimento,
-                'especialidade': especialidade, 'registro_profissional': registro_profissional}
+    def __converte_profissional(self, valores: dict) -> dict:
+        nome = self.converte_texto(valores['nome'], 'Nome')
+        celular = self.converte_texto(valores['celular'], 'Celular')
+        cpf = self.converte_CPF(valores['cpf'], 'CPF')
+        data_nascimento = self.converte_data(valores['data_nascimento'], 'Data de Nascimento')
+        especialidade = self.converte_texto(valores['especialidade'], 'Especialidade')
+        registro_profissional = self.converte_texto(valores['registro_profissional'], 'Registro Profissional')
 
-    def mostra_profissional(self, dados_profissional: dict) -> None:
-        print("\n====== DETALHES DOS PROFISSIONAIS ======")
-        print(f'NOME DO PROFISSIONAL: {dados_profissional['nome']}')
-        print(f'CELULAR DO PROFISSIONAL: {dados_profissional['celular']}')
-        print(f'CPF DO PROFISSIONAL: {dados_profissional['cpf']}')
-        print(f'DATA DE NASCIMENTO DO PROFISSIONAL: {dados_profissional['data_nascimento']}')
-        print(f'ESPECIALIDADE DO PROFISSIONAL: {dados_profissional['especialidade']}')
-        print(f'REGISTRO PROFISSIONAL: {dados_profissional['registro_profissional']}')
-        print('\n')
+        return {'nome': nome,
+                'celular': celular,
+                'cpf': cpf,
+                'data_nascimento': data_nascimento,
+                'especialidade': especialidade,
+                'registro_profissional': registro_profissional}
 
-    def seleciona_profissional(self) -> str:
-        cpf = self.le_CPF('CPF do Profissional que deseja selecionar: ')
-        return cpf
+    def __resumo(self, dados: dict) -> str:
+        return f'CPF: {dados['cpf']} | Nome: {dados['nome']} | Celular: {dados['celular']}'
 
+    def mostra_profissional(self, profissionais: list) -> None:
+        linhas = []
+        for p in profissionais:
+            linhas += [f'Nome: {p['nome']}',
+                       f'Celular: {p['celular']}',
+                       f'CPF: {p['cpf']}',
+                       f'Data de Nascimento: {p['data_nascimento']}',
+                       f'Especialidade: {p['especialidade']}',
+                       f'Registro Profissional: {p['registro_profissional']}',
+                       '']
+        self.mostra_lista('Profissionais', linhas)
+
+    def seleciona_profissional(self, profissionais: list) -> str:
+        opcoes = {dados['cpf']: self.__resumo(dados) for dados in profissionais}
+        return self.seleciona('Selecione o profissional', opcoes)
 
 
         
