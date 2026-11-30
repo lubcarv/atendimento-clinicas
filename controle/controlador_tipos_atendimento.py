@@ -95,7 +95,7 @@ class ControladorTiposAtendimento:
         if tipo_atendimento is None:
             return
 
-        if self.__tela_tipo_atendimento.confirma(f'Excluir o tipo de atendimento {tipo_atendimento.nome}?'):
+        if self.__tela_tipo_atendimento.confirma(f'Excluir o tipo de atendimento {tipo_atendimento.nome} com código {tipo_atendimento.codigo}?'):
             self.__tipo_atendimento_dao.remove(tipo_atendimento.codigo)
             self.__tela_tipo_atendimento.mostra_mensagem('Tipo de Atendimento removido com sucesso!')
 

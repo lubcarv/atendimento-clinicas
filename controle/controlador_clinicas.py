@@ -29,7 +29,7 @@ class ControladorClinicas:
                 'descricao': clinica.descricao,
                 'horario_abertura': clinica.horario_abertura.strftime('%H:%M'),
                 'horario_fechamento': clinica.horario_fechamento.strftime('%H:%M'),
-                'profissionais': [p.nome for p in clinica.profissionais]}
+                'profissionais': [f'{p.nome} ({p.cpf})' for p in clinica.profissionais]}
 
     def __seleciona_clinica(self) -> Clinica | None:
         clinicas = list(self.__clinica_dao.get_all())
@@ -107,7 +107,7 @@ class ControladorClinicas:
         if clinica is None:
             return
 
-        if self.__tela_clinica.confirma(f'Excluir a clínica {clinica.nome}?'):
+        if self.__tela_clinica.confirma(f'Excluir a clínica {clinica.nome} com código {clinica.codigo}?'):
             self.__clinica_dao.remove(clinica.codigo)
             self.__tela_clinica.mostra_mensagem('Clínica removida com sucesso!')
 

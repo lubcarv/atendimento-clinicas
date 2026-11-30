@@ -102,7 +102,7 @@ class ControladorProfissionais:
         if profissional is None:
             return
 
-        if self.__tela_profissional.confirma(f'Excluir o profissional {profissional.nome}?'):
+        if self.__tela_profissional.confirma(f'Excluir o profissional {profissional.nome} com CPF {profissional.cpf}?'):
             self.__profissional_dao.remove(profissional.cpf)
             self.__tela_profissional.mostra_mensagem('Profissional removido com sucesso!')
 
