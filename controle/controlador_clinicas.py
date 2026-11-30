@@ -107,7 +107,8 @@ class ControladorClinicas:
         if clinica is None:
             return
 
-        if self.__tela_clinica.confirma(f'Excluir a clínica {clinica.nome} com código {clinica.codigo}?'):
+        if self.__tela_clinica.confirma(f'Excluir a clínica {clinica.nome} com código {clinica.codigo}?\n'
+                                        f'Os profissionais vinculados a essa clínica não serão excluídos.'):
             self.__clinica_dao.remove(clinica.codigo)
             self.__tela_clinica.mostra_mensagem('Clínica removida com sucesso!')
 
@@ -122,7 +123,7 @@ class ControladorClinicas:
             self.__tela_clinica.mostra_mensagem('Não há profissionais disponíveis para vincular')
             return
 
-        opcoes = {cpf: f'{p.nome} - CPF {cpf}' for cpf, p in disponiveis.items()}
+        opcoes = {cpf: f'Nome: {p.nome} | CPF: {cpf}' for cpf, p in disponiveis.items()}
         cpf = self.__tela_clinica.seleciona_profissional(opcoes)
         if cpf is None:
             return
@@ -154,10 +155,6 @@ class ControladorClinicas:
         for clinica in list(self.__clinica_dao.get_all()):
             if clinica.desvincular_profissional_por_cpf(cpf):
                 self.__clinica_dao.add(clinica)    
-
-    @property
-    def controlador_clinica(self):
-        return self.__controlador_clinica
 
     def retornar(self) -> None:
         self.__controlador_sistema.abre_tela()

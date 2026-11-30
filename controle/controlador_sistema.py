@@ -92,7 +92,3 @@ class ControladorSistema:
             opcao_escolhida = self.__tela_sistema.tela_opcoes()
             funcao_escolhida = lista_opcoes[opcao_escolhida]
             funcao_escolhida()
-
-    @property
-    def controlador_clinica(self):
-        return self.__controlador_clinica
