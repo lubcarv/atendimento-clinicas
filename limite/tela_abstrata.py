@@ -36,27 +36,49 @@ class TelaAbstrata(ABC):
             return 0
         return botao
 
-    def formulario(self, titulo: str, campos: list, converte, iniciais: dict = None) -> dict | None:
+    def formulario(self, titulo: str, campos: list, converte, iniciais: dict = None,
+                   buscas: dict = None) -> dict | None:
         """Formulário com um campo de texto por item de campos: [(chave, rótulo), ...].
         converte recebe os textos digitados e devolve o dicionário pronto, ou lança ValueError.
         Se der erro, mostra a mensagem e reabre a janela com o que já foi digitado.
         iniciais (opcional) preenche os campos, por exemplo com os dados atuais num alterar.
+        buscas (opcional) põe um botão Buscar ao lado dos campos indicados: {chave: {código: nome}}.
+        O botão abre a lista desses cadastros e preenche o campo com o código escolhido.
         Devolve None se o usuário cancelar ou fechar no X."""
         valores = dict(iniciais) if iniciais else {}
+        buscas = buscas or {}
+        rotulos = dict(campos)
         while True:
             layout = [[sg.Text(titulo, font=('Helvetica', 15))]]
             for chave, rotulo in campos:
-                layout.append([sg.Text(rotulo, size=(30, 1)),
-                               sg.InputText(valores.get(chave, ''), key=chave, size=(30, 1))])
+                linha = [sg.Text(rotulo, size=(30, 1)),
+                         sg.InputText(valores.get(chave, ''), key=chave, size=(30, 1))]
+                if chave in buscas:
+                    linha.append(sg.Button('Buscar', key=('buscar', chave)))
+                layout.append(linha)
             layout.append([sg.Button('Confirmar'), sg.Button('Cancelar')])
 
             botao, valores = self.abre_janela(titulo, layout)
+            if isinstance(botao, tuple) and botao[0] == 'buscar':
+                chave = botao[1]
+                escolhido = self.__busca(rotulos[chave], buscas[chave])
+                if escolhido is not None:
+                    valores[chave] = escolhido
+                continue
             if botao != 'Confirmar':
                 return None
             try:
                 return converte(valores)
             except ValueError as erro:
                 self.mostra_mensagem(erro)
+
+    def __busca(self, rotulo: str, cadastrados: dict) -> str | None:
+        """Lista os cadastros ({código: nome}) para o botão Buscar. Devolve o código escolhido ou None."""
+        if not cadastrados:
+            self.mostra_mensagem(f'Não há nada cadastrado para "{rotulo}".')
+            return None
+        opcoes = {codigo: f'{codigo} - {nome}' for codigo, nome in cadastrados.items()}
+        return self.seleciona(f'Buscar: {rotulo}', opcoes)
 
     def seleciona(self, titulo: str, opcoes: dict) -> str | None:
         """Lista para o usuário escolher um item com o mouse. opcoes: {código: texto mostrado}.
@@ -131,59 +153,3 @@ class TelaAbstrata(ABC):
         if len(cpf) != 11 or not cpf.isdigit():
             raise ValueError(f'O campo "{campo}" precisa ter 11 dígitos.')
         return cpf
-
-    # ---------- Leitura pelo terminal (T1): apagar quando todas as telas forem gráficas
-
-    def le_num_inteiro(self, mensagem: str = "", ints_validos: list = None) -> int:
-        while True:
-            valor_lido = input(mensagem)
-            try:
-                valor_int = int(valor_lido)
-                if ints_validos and valor_int not in ints_validos:
-                    raise ValueError
-                return valor_int
-            except ValueError:
-                print("Valor incorreto")
-                if ints_validos:
-                    print("Valores válidos:", ints_validos)
-
-    def le_valor(self, mensagem: str = "") -> float:
-        while True:
-            valor_lido = input(mensagem).strip().replace(",", ".")
-            try:
-                valor = float(valor_lido)
-                if not math.isfinite(valor) or valor < 0:
-                    raise ValueError
-                return valor
-            except ValueError:
-                print("Valor incorreto! Digite um número maior ou igual a zero.")
-
-    def le_data(self, mensagem: str = "") -> date:
-        while True:
-            valor_lido = input(mensagem).strip()
-            try:
-                return datetime.strptime(valor_lido, "%d/%m/%Y").date()
-            except ValueError:
-                print("Data incorreta! Use o formato dd/mm/aaaa")
-
-    def le_horario(self, mensagem: str = "") -> time:
-        while True:
-            valor_lido = input(mensagem).strip()
-            try:
-                return datetime.strptime(valor_lido, "%H:%M").time()
-            except ValueError:
-                print("Hora incorreta! Use o formato hh:mm")
-
-    def le_texto(self, mensagem: str = "") -> str:
-        while True:
-            texto = input(mensagem).strip()
-            if texto:
-                return texto
-            print("Este campo não pode ficar vazio")
-
-    def le_CPF(self, mensagem: str = "") -> str:
-        while True:
-            texto = input(mensagem).strip().replace('-', '').replace('.', '')
-            if len(texto) == 11 and texto.isdigit():
-                return texto
-            print('CPF inválido')
