@@ -18,6 +18,9 @@ class ControladorPacientes:
     def pega_paciente_por_cpf(self, cpf: str) -> Paciente | None:
         self.__paciente_dao.get(cpf)
 
+    def pega_pacientes(self) -> list:
+        return list(self.__paciente_dao.get_all())
+
     def incluir_paciente(self) -> None:
         dados_paciente = self.__tela_paciente.pega_dados_paciente()
         cpf = dados_paciente['cpf']

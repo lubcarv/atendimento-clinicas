@@ -20,6 +20,9 @@ class ControladorTiposAtendimento:
                 return tipo_atendimento
         return None
 
+    def pega_tipos_atendimento(self) -> list:
+        return list(self.__tipo_atendimento_dao.get_all())
+
     def incluir_tipo_atendimento(self) -> None:
         dados_tipo_atendimento = self.__tela_tipo_atendimento.pega_dados_tipo_atendimento()
         codigo = dados_tipo_atendimento['código']

@@ -22,6 +22,9 @@ class ControladorClinicas:
     def pega_clinica_por_codigo(self, codigo: str) -> Clinica:
         return self.__clinica_dao.get(codigo)
 
+    def pega_clinicas(self) -> list:
+        return list(self.__clinica_dao.get_all())
+
     def incluir_clinica(self) -> None:
         dados_clinica = self.__tela_clinica.pega_dados_clinica()
         codigo = dados_clinica['código']
