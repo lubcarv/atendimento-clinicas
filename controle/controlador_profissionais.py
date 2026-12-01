@@ -102,8 +102,8 @@ class ControladorProfissionais:
         if profissional is None:
             return
 
-        if self.__tela_profissional.confirma(f'Excluir o profissional {profissional.nome} com CPF {profissional.cpf}?\n'
-                                             f'Ele também será desvinculado das clínicas.'):
+        if self.__tela_profissional.confirma(f'Excluir o/a profissional {profissional.nome} com CPF {profissional.cpf}?\n'
+                                             f'Ele/a também será desvinculado/a das clínicas.'):
             self.__controlador_sistema.controlador_clinica().desvincular_profissional_de_todas(profissional.cpf)
             self.__profissional_dao.remove(profissional.cpf)
             self.__tela_profissional.mostra_mensagem('Profissional removido com sucesso!')

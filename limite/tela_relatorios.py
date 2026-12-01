@@ -2,7 +2,7 @@ from limite.tela_abstrata import TelaAbstrata
 
 class TelaRelatorio(TelaAbstrata):
     def tela_opcoes(self) -> int:
-        return self.menu('Relatórios', {1: 'Clinicas Com Mais Atendimentos', 2: 'Atendimentos Mais Caros e Mais Baratos', 3: 'Procedimentos Mais Realizados', 4: 'Procedimentos Mais Caros e Mais Baratos', 5: 'Listar Relatórios Salvos', 0: 'Retornar'})
+        return self.menu('Relatórios', {1: 'Clínicas Com Mais Atendimentos', 2: 'Atendimentos Mais Caros e Mais Baratos', 3: 'Procedimentos Mais Realizados', 4: 'Procedimentos Mais Caros e Mais Baratos', 5: 'Listar Relatórios Salvos', 0: 'Retornar'})
     
 
     def mostra_relatorio(self, titulo: str, linhas: list) -> None:
