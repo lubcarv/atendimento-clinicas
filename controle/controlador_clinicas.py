@@ -24,6 +24,7 @@ class ControladorClinicas:
 
     def pega_clinicas(self) -> list:
         return list(self.__clinica_dao.get_all())
+    
     def __dados_da_clinica(self, clinica: Clinica) -> dict:
         return {'codigo': clinica.codigo,
                 'nome': clinica.nome,
