@@ -9,7 +9,7 @@ class TelaTipoAtendimento(TelaAbstrata):
         campos = [('codigo', 'Código:'),
                   ('nome', 'Nome:')]
 
-        return self.formulario('Dados do tipo de atendimento', campos, self.__converte_tipo_atendimento, iniciais)
+        return self.formulario('Dados do Tipo de Atendimento', campos, self.__converte_tipo_atendimento, iniciais)
 
     def __converte_tipo_atendimento(self, valores: dict) -> dict:
         dados = {'codigo': self.converte_texto(valores['codigo'], 'Código'),

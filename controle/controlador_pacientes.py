@@ -102,7 +102,7 @@ class ControladorPacientes:
         if paciente is None:
             return
 
-        if self.__tela_paciente.confirma(f'Excluir o paciente {paciente.nome} com CPF {paciente.cpf}?'):
+        if self.__tela_paciente.confirma(f'Excluir o/a paciente {paciente.nome} com CPF {paciente.cpf}?'):
             self.__paciente_dao.remove(paciente.cpf)
             self.__tela_paciente.mostra_mensagem('Paciente removido com sucesso!')
 

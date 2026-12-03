@@ -24,6 +24,7 @@ class ControladorClinicas:
 
     def pega_clinicas(self) -> list:
         return list(self.__clinica_dao.get_all())
+    
     def __dados_da_clinica(self, clinica: Clinica) -> dict:
         return {'codigo': clinica.codigo,
                 'nome': clinica.nome,
@@ -149,9 +150,10 @@ class ControladorClinicas:
                 return
 
             profissional = next(p for p in clinica.profissionais if p.cpf == cpf)
-            clinica.excluir_profissional(profissional)
-            self.__clinica_dao.add(clinica)
-            self.__tela_clinica.mostra_mensagem('Profissional desvinculado com sucesso!')
+            if self.__tela_clinica.confirma(f'Desvincular o profissional {profissional.nome} com CPF {profissional.cpf}?'):
+                clinica.excluir_profissional(profissional)
+                self.__clinica_dao.add(clinica)
+                self.__tela_clinica.mostra_mensagem('Profissional desvinculado com sucesso!')
 
     def desvincular_profissional_de_todas(self, cpf: str) -> None:
         for clinica in list(self.__clinica_dao.get_all()):
